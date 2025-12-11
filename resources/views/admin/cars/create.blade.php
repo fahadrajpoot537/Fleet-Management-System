@@ -210,6 +210,7 @@
                                     <option value="rented" {{ old('status') == 'rented' ? 'selected' : '' }}>Rented</option>
                                     <option value="repair" {{ old('status') == 'repair' ? 'selected' : '' }}>Repair</option>
                                     <option value="sold" {{ old('status') == 'sold' ? 'selected' : '' }}>Sold</option>
+                                    <option value="rent_to_buy" {{ old('status') == 'rent_to_buy' ? 'selected' : '' }}>Rent To Buy</option>
                                 </select>
                                 @error('status')
                                     <div class="invalid-feedback">{{ $message }}</div>
