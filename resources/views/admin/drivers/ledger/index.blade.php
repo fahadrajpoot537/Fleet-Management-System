@@ -1,0 +1,640 @@
+@extends('layouts.app')
+
+@section('title', 'Driver Ledger & Invoices')
+@section('page-title', 'Ledger & Invoices - ' . $driver->name)
+
+@section('breadcrumbs')
+    <li class="breadcrumb-item">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.index') : (auth()->user()->isManager() ? route('manager.drivers.index') : route('employee.drivers.index')) }}" style="color: var(--body-text); opacity: 0.7; text-decoration: none;">Drivers</a>
+    </li>
+    <li class="breadcrumb-item">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.show', $driver->id) : (auth()->user()->isManager() ? route('manager.drivers.show', $driver->id) : route('employee.drivers.show', $driver->id)) }}" style="color: var(--body-text); opacity: 0.7; text-decoration: none;">{{ $driver->name }}</a>
+    </li>
+    <li class="breadcrumb-item active" aria-current="page" style="color: var(--body-text);">Ledger & Invoices</li>
+@endsection
+
+@section('content')
+<div class="container-fluid">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header border-bottom d-flex justify-content-between align-items-center flex-wrap gap-2" style="background-color: var(--card-bg);">
+            <h5 class="mb-0">Ledger & Invoices - {{ $driver->name }}</h5>
+            <div class="d-flex align-items-center flex-wrap gap-2">
+                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.auto-generate', $driver->id) : (auth()->user()->isManager() ? route('manager.drivers.ledger.auto-generate', $driver->id) : route('employee.drivers.ledger.auto-generate', $driver->id)) }}" class="btn btn-warning btn-sm">
+                    <i class="bi bi-magic me-2"></i>Auto Generate Ledger
+                </a>
+                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.create', $driver->id) : (auth()->user()->isManager() ? route('manager.drivers.invoices.create', $driver->id) : route('employee.drivers.invoices.create', $driver->id)) }}" class="btn btn-success btn-sm">
+                    <i class="bi bi-file-earmark-text me-2"></i>Create Invoice
+                </a>
+                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.payments.create', $driver->id) : (auth()->user()->isManager() ? route('manager.drivers.payments.create', $driver->id) : route('employee.drivers.payments.create', $driver->id)) }}" class="btn btn-primary btn-sm">
+                    <i class="bi bi-credit-card me-2"></i>Create Receipt
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    {{ session('success') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    {{ session('error') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            @if(session('info'))
+                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                    {{ session('info') }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            @endif
+
+            <!-- Balance Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card border shadow-sm" style="background-color: var(--card-bg);">
+                        <div class="card-body">
+                            <h6 class="card-subtitle mb-2 text-muted" style="font-size: 0.875rem; font-weight: 500;">Total Balance</h6>
+                            <h3 class="mb-0" style="color: var(--body-text); font-weight: 600;">Rs. {{ number_format($totalBalance ?? 0, 2) }}</h3>
+                            @if($paidBalance > 0)
+                            <small class="text-muted d-block mt-2" style="font-size: 0.75rem;">
+                                (Total: Rs. {{ number_format($totalInvoiceAmount ?? 0, 2) }} - Paid: Rs. {{ number_format($paidBalance ?? 0, 2) }})
+                            </small>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border shadow-sm" style="background-color: var(--card-bg);">
+                        <div class="card-body">
+                            <h6 class="card-subtitle mb-2 text-muted" style="font-size: 0.875rem; font-weight: 500;">Paid Balance</h6>
+                            <h3 class="mb-0" style="color: var(--body-text); font-weight: 600;">Rs. {{ number_format($paidBalance ?? 0, 2) }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border shadow-sm" style="background-color: var(--card-bg);">
+                        <div class="card-body">
+                            <h6 class="card-subtitle mb-2 text-muted" style="font-size: 0.875rem; font-weight: 500;">Remaining Balance</h6>
+                            <h3 class="mb-0" style="color: var(--body-text); font-weight: 600;">Rs. {{ number_format($remainingBalance ?? 0, 2) }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs Navigation -->
+            <ul class="nav nav-tabs mb-4" id="ledgerTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="ledger-tab" data-bs-toggle="tab" data-bs-target="#ledger" type="button" role="tab" aria-controls="ledger" aria-selected="true">
+                        <i class="bi bi-journal-text me-2"></i>Ledger
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="invoices-tab" data-bs-toggle="tab" data-bs-target="#invoices" type="button" role="tab" aria-controls="invoices" aria-selected="false">
+                        <i class="bi bi-file-earmark-text me-2"></i>Invoices
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.payments.index', $driver->id) : (auth()->user()->isManager() ? route('manager.drivers.payments.index', $driver->id) : route('employee.drivers.payments.index', $driver->id)) }}" class="nav-link">
+                        <i class="bi bi-credit-card me-2"></i>Receipts
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Tabs Content -->
+            <div class="tab-content" id="ledgerTabsContent">
+                <!-- Ledger Tab -->
+                <div class="tab-pane fade show active" id="ledger" role="tabpanel" aria-labelledby="ledger-tab">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div class="card border-0 shadow-sm" style="background-color: var(--sidebar-hover);">
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Current Balance</label>
+                                            <div class="fw-bold" style="font-size: 1.5rem; color: {{ $currentBalance >= 0 ? 'var(--success)' : 'var(--danger)' }};">
+                                                Rs. {{ number_format($currentBalance, 2) }}
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Total Debits</label>
+                                            <div class="fw-semibold">Rs. {{ number_format($ledgerEntries->sum('debit'), 2) }}</div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Total Credits</label>
+                                            <div class="fw-semibold">Rs. {{ number_format($ledgerEntries->sum('credit'), 2) }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="ledgerEntriesTable" class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 8%;">Date</th>
+                                    <th style="width: 20%;">Description</th>
+                                    <th style="width: 12%;">Category</th>
+                                    <th style="width: 10%;">Period</th>
+                                    <th style="width: 10%;" class="text-end">Amount (£)</th>
+                                    <th style="width: 12%;" class="text-end">Security Deposit</th>
+                                    <th style="width: 12%;" class="text-end">Paid Amount</th>
+                                    <th style="width: 12%;" class="text-end">Unpaid Amount</th>
+                                    <th style="width: 12%;" class="text-end">Balance (£)</th>
+                                    <th style="width: 2%;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($ledgerEntries as $entry)
+                                    @php
+                                        // Get transaction rows for this booking to calculate totals
+                                        $bookingRows = [];
+                                        if ($entry->booking) {
+                                            $ledgerService = new \App\Services\LedgerService();
+                                            $bookingRows = $ledgerService->getTransactionRows($entry->booking);
+                                        }
+                                        $lastRow = !empty($bookingRows) ? end($bookingRows) : null;
+                                        $finalSecurityDeposit = $lastRow['security_deposit'] ?? ($entry->booking->security_deposit ?? 0);
+                                        $finalPaidAmount = $lastRow['paid_amount'] ?? 0;
+                                        $finalUnpaidAmount = $lastRow['unpaid_amount'] ?? 0;
+                                    @endphp
+                                    <tr data-entry-date="{{ $entry->created_at->format('Y-m-d') }}" data-category="{{ strtolower($entry->category ?? '') }}">
+                                        <td>{{ $entry->created_at->format('d-m-Y') }}</td>
+                                        <td>
+                                            <div class="fw-medium">{{ $entry->description }}</div>
+                                            @if($entry->booking && $entry->booking->car)
+                                                <small class="text-muted d-block mt-1"><i class="bi bi-car-front"></i> {{ $entry->booking->car->make_model }} - {{ $entry->booking->car->registration_number }}</small>
+                                            @endif
+                                            @if($entry->booking)
+                                                <small class="text-info d-block mt-1"><i class="bi bi-calendar"></i> Booking: {{ $entry->booking->booking_number }}</small>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-primary">Consolidated Ledger</span>
+                                        </td>
+                                        <td>
+                                            @if($entry->period_type)
+                                                <span class="badge bg-info">{{ ucfirst($entry->period_type) }}</span>
+                                                <br><small class="text-muted">
+                                                    @if($entry->period_start_date && $entry->period_end_date)
+                                                        {{ $entry->period_start_date->format('d-m-Y') }} to {{ $entry->period_end_date->format('d-m-Y') }}
+                                                    @else
+                                                        N/A
+                                                    @endif
+                                                </small>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
+                                            @if($entry->debit > 0)
+                                                <span class="text-danger fw-semibold">£{{ number_format($entry->debit, 2) }}</span>
+                                            @elseif($entry->credit > 0)
+                                                <span class="text-success fw-semibold">-£{{ number_format($entry->credit, 2) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-medium">£{{ number_format($finalSecurityDeposit, 2) }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-medium text-success">£{{ number_format($finalPaidAmount, 2) }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-medium text-danger">£{{ number_format($finalUnpaidAmount, 2) }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-bold" style="color: {{ $entry->balance >= 0 ? '#28a745' : '#dc3545' }};">
+                                                £{{ number_format($entry->balance, 2) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.show', [$driver->id, $entry->id]) : (auth()->user()->isManager() ? route('manager.drivers.ledger.show', [$driver->id, $entry->id]) : route('employee.drivers.ledger.show', [$driver->id, $entry->id])) }}" 
+                                                   class="btn btn-outline-primary btn-sm" title="View">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.print', [$driver->id, $entry->id]) : (auth()->user()->isManager() ? route('manager.drivers.ledger.print', [$driver->id, $entry->id]) : route('employee.drivers.ledger.print', [$driver->id, $entry->id])) }}" 
+                                                   class="btn btn-outline-info btn-sm" target="_blank" title="Print">
+                                                    <i class="bi bi-printer"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="10" class="text-center py-4">
+                                            <i class="bi bi-journal-text" style="font-size: 3rem; color: var(--body-text); opacity: 0.3;"></i>
+                                            <p class="text-muted mt-2">No ledger entries found</p>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Invoices Tab -->
+                <div class="tab-pane fade" id="invoices" role="tabpanel" aria-labelledby="invoices-tab">
+                    <!-- Invoice Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card border-0 shadow-sm" style="background-color: var(--sidebar-hover);">
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Total Debits (Invoices)</label>
+                                            <div class="fw-bold text-danger" style="font-size: 1.5rem;">
+                                                Rs. {{ number_format($totalInvoiceDebits ?? 0, 2) }}
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Total Credits (Receipts)</label>
+                                            <div class="fw-bold text-success" style="font-size: 1.5rem;">
+                                                Rs. {{ number_format($totalInvoiceCredits ?? 0, 2) }}
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="small text-muted d-block mb-1">Balance (Based on Invoices)</label>
+                                            <div class="fw-bold" style="font-size: 1.5rem; color: {{ ($invoiceBasedBalance ?? 0) >= 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
+                                                Rs. {{ number_format($invoiceBasedBalance ?? 0, 2) }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table id="invoicesTable" class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Date</th>
+                                    <th>Period</th>
+                                    <th>Period Dates</th>
+                                    <th class="text-end">Debit (Invoice Total)</th>
+                                    <th class="text-end">Credit (Paid)</th>
+                                    <th class="text-end">Balance</th>
+                                    <th>Status</th>
+                                    <th>Due Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @forelse($invoiceBreakdown ?? [] as $item)
+                                    @php $invoice = $item['invoice']; @endphp
+                                    <tr data-status="{{ $invoice->status }}" data-invoice-date="{{ $invoice->invoice_date->format('Y-m-d') }}">
+                                        <td>
+                                            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.show', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.show', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.show', [$driver->id, $invoice->id])) }}" 
+                                               class="text-decoration-none fw-medium">
+                                                {{ $invoice->invoice_number }}
+                                            </a>
+                                        </td>
+                                        <td>{{ $invoice->invoice_date->format('M d, Y') }}</td>
+                                        <td>
+                                            @if($invoice->period_type)
+                                                <span class="badge bg-info">{{ ucfirst($invoice->period_type) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <small>
+                                                @if($invoice->period_start_date && $invoice->period_end_date)
+                                                    {{ $invoice->period_start_date->format('M d') }} - {{ $invoice->period_end_date->format('M d, Y') }}
+                                                @else
+                                                    N/A
+                                                @endif
+                                            </small>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="text-danger fw-semibold">Rs. {{ number_format($item['debit'], 2) }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="text-success fw-semibold">Rs. {{ number_format($item['credit'], 2) }}</span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="fw-bold" style="color: {{ $item['balance'] >= 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
+                                                Rs. {{ number_format($item['balance'], 2) }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm ledger-invoice-status-dropdown" 
+                                                    data-driver-id="{{ $driver->id }}" 
+                                                    data-invoice-id="{{ $invoice->id }}" 
+                                                    style="min-width: 140px;">
+                                                <option value="draft" {{ $invoice->status == 'draft' ? 'selected' : '' }}>Draft</option>
+                                                <option value="sent" {{ $invoice->status == 'sent' ? 'selected' : '' }}>Sent</option>
+                                                <option value="paid" {{ $invoice->status == 'paid' ? 'selected' : '' }}>Paid</option>
+                                                <option value="overdue" {{ $invoice->status == 'overdue' ? 'selected' : '' }}>Overdue</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <small>{{ $invoice->due_date->format('M d, Y') }}</small>
+                                            @if($invoice->paid_date)
+                                                <br><small class="text-success">Paid: {{ $invoice->paid_date->format('M d, Y') }}</small>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.print', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.print', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.print', [$driver->id, $invoice->id])) }}" 
+                                                   class="btn btn-outline-info" target="_blank" title="Print">
+                                                    <i class="bi bi-printer"></i>
+                                                </a>
+                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.show', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.show', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.show', [$driver->id, $invoice->id])) }}" 
+                                                   class="btn btn-outline-info" title="View">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.edit', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.edit', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.edit', [$driver->id, $invoice->id])) }}" 
+                                                   class="btn btn-outline-primary" title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <form action="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.destroy', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.destroy', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.destroy', [$driver->id, $invoice->id])) }}" 
+                                                      method="POST" 
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Are you sure you want to delete this invoice?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-outline-danger">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="10" class="text-center py-4">
+                                            <i class="bi bi-file-earmark-text" style="font-size: 3rem; color: var(--body-text); opacity: 0.3;"></i>
+                                            <p class="text-muted mt-2">No invoices found</p>
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold" style="background-color: var(--sidebar-hover);">
+                                    <td colspan="4" class="text-end">Totals:</td>
+                                    <td class="text-end text-danger">Rs. {{ number_format($totalInvoiceDebits ?? 0, 2) }}</td>
+                                    <td class="text-end text-success">Rs. {{ number_format($totalInvoiceCredits ?? 0, 2) }}</td>
+                                    <td class="text-end" style="color: {{ ($invoiceBasedBalance ?? 0) >= 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
+                                        Rs. {{ number_format($invoiceBasedBalance ?? 0, 2) }}
+                                    </td>
+                                    <td colspan="3"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+$(document).ready(function() {
+    // Custom filter functions for category and date
+    var categoryFilter = '';
+    var dateRangeFilter = '';
+    
+    $.fn.dataTable.ext.search.push(
+        function(settings, data, dataIndex) {
+            if (settings.nTable.id !== 'ledgerEntriesTable') {
+                return true;
+            }
+            
+            var row = $('#ledgerEntriesTable').DataTable().row(dataIndex).node();
+            var category = $(row).find('td:eq(2)').text().trim();
+            var entryDate = $(row).find('td:eq(0)').text().trim();
+            
+            // Category filter
+            if (categoryFilter !== '' && categoryFilter !== 'all') {
+                if (!category.toLowerCase().includes(categoryFilter.toLowerCase())) {
+                    return false;
+                }
+            }
+            
+            // Date range filter
+            if (dateRangeFilter !== '' && dateRangeFilter !== 'all' && entryDate) {
+                // Parse DD-MM-YYYY format
+                var dateParts = entryDate.split('-');
+                if (dateParts.length === 3) {
+                    var rowDate = new Date(dateParts[2], dateParts[1] - 1, dateParts[0]);
+                    var today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    rowDate.setHours(0, 0, 0, 0);
+                    var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+                    
+                    if (dateRangeFilter === 'today' && daysDiff !== 0) return false;
+                    if (dateRangeFilter === 'week' && daysDiff > 7) return false;
+                    if (dateRangeFilter === 'month' && daysDiff > 30) return false;
+                    if (dateRangeFilter === 'year' && daysDiff > 365) return false;
+                }
+            }
+            
+            return true;
+        }
+    );
+
+    // Initialize DataTable
+    var table = $('#ledgerEntriesTable').DataTable({
+        pageLength: 25,
+        lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+        order: [[0, 'asc']], // Sort by Date (oldest first)
+        columnDefs: [
+            { orderable: false, targets: [9] }, // Disable sorting on Actions
+            { type: 'date', targets: [0] }, // Date column
+            { targets: '_all', className: 'align-middle' }
+        ],
+        language: {
+            search: "",
+            searchPlaceholder: "Search ledger entries...",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ entries",
+            infoEmpty: "No entries found",
+            infoFiltered: "(filtered from _MAX_ total entries)",
+            paginate: {
+                first: "<i class='bi bi-chevron-double-left'></i>",
+                last: "<i class='bi bi-chevron-double-right'></i>",
+                next: "<i class='bi bi-chevron-right'></i>",
+                previous: "<i class='bi bi-chevron-left'></i>"
+            },
+            emptyTable: "No ledger entries found."
+        },
+        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+        initComplete: function() {
+            // Add filter dropdowns
+            var filterContainer = $('#filterDropdownContainer');
+            filterContainer.html(
+                '<div class="d-flex gap-2 flex-wrap">' +
+                '<select class="table-filter-dropdown" id="categoryFilter">' +
+                '<option value="all">All Categories</option>' +
+                '<option value="security_deposit">Security Deposit</option>' +
+                '<option value="weekly_rent">Weekly Rent</option>' +
+                '<option value="payment">Payment</option>' +
+                '<option value="repairs_maintenance">Repairs & Maintenance</option>' +
+                '<option value="extra_mileage">Extra Mileage</option>' +
+                '<option value="late_payment_penalty">Late Payment Penalty</option>' +
+                '<option value="pcn_charges">PCN Charges</option>' +
+                '</select>' +
+                '<select class="table-filter-dropdown" id="dateRangeFilter">' +
+                '<option value="all">All Dates</option>' +
+                '<option value="today">Today</option>' +
+                '<option value="week">Last 7 Days</option>' +
+                '<option value="month">Last 30 Days</option>' +
+                '<option value="year">Last Year</option>' +
+                '</select>' +
+                '</div>'
+            );
+            
+            $('#categoryFilter').on('change', function() {
+                categoryFilter = $(this).val();
+                table.draw();
+            });
+            
+            $('#dateRangeFilter').on('change', function() {
+                dateRangeFilter = $(this).val();
+                table.draw();
+            });
+        }
+    });
+
+    // Custom filter functions for invoices
+    var invoiceStatusFilter = '';
+    var invoiceDateRangeFilter = '';
+    
+    $.fn.dataTable.ext.search.push(
+        function(settings, data, dataIndex) {
+            if (settings.nTable.id !== 'invoicesTable') {
+                return true;
+            }
+            
+            var row = $('#invoicesTable').DataTable().row(dataIndex).node();
+            var status = $(row).data('status');
+            var invoiceDate = $(row).data('invoice-date');
+            
+            // Status filter
+            if (invoiceStatusFilter !== '' && invoiceStatusFilter !== 'all' && status !== invoiceStatusFilter) {
+                return false;
+            }
+            
+            // Date range filter
+            if (invoiceDateRangeFilter !== '' && invoiceDateRangeFilter !== 'all' && invoiceDate) {
+                var rowDate = new Date(invoiceDate);
+                var today = new Date();
+                var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+                
+                if (invoiceDateRangeFilter === 'today' && daysDiff !== 0) return false;
+                if (invoiceDateRangeFilter === 'week' && daysDiff > 7) return false;
+                if (invoiceDateRangeFilter === 'month' && daysDiff > 30) return false;
+                if (invoiceDateRangeFilter === 'year' && daysDiff > 365) return false;
+            }
+            
+            return true;
+        }
+    );
+
+    // Initialize Invoices DataTable
+    var invoicesTable = $('#invoicesTable').DataTable({
+        pageLength: 15,
+        lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
+        order: [[1, 'desc']], // Sort by Date
+        columnDefs: [
+            { orderable: false, targets: [9] }, // Disable sorting on Actions
+            { targets: '_all', className: 'text-nowrap' } // Single line for all columns
+        ],
+        language: {
+            search: "",
+            searchPlaceholder: "Search invoices...",
+            lengthMenu: "Show _MENU_ entries",
+            info: "Showing _START_ to _END_ of _TOTAL_ entries",
+            infoEmpty: "No entries found",
+            infoFiltered: "(filtered from _MAX_ total entries)",
+            paginate: {
+                first: "<i class='bi bi-chevron-double-left'></i>",
+                last: "<i class='bi bi-chevron-double-right'></i>",
+                next: "<i class='bi bi-chevron-right'></i>",
+                previous: "<i class='bi bi-chevron-left'></i>"
+            },
+            emptyTable: "No invoices found."
+        },
+        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#invoiceFilterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
+        initComplete: function() {
+            var filterHtml = `
+                <div class="d-flex gap-2 flex-wrap">
+                    <select class="table-filter-dropdown" id="invoiceStatusFilter">
+                        <option value="all">All Status</option>
+                        <option value="paid">Paid</option>
+                        <option value="sent">Sent</option>
+                        <option value="overdue">Overdue</option>
+                        <option value="draft">Draft</option>
+                    </select>
+                    <select class="table-filter-dropdown" id="invoiceDateRangeFilter">
+                        <option value="all">All Dates</option>
+                        <option value="today">Today</option>
+                        <option value="week">Last 7 Days</option>
+                        <option value="month">Last 30 Days</option>
+                        <option value="year">Last Year</option>
+                    </select>
+                </div>
+            `;
+            $('#invoiceFilterDropdownContainer').html(filterHtml);
+            
+            $('#invoiceStatusFilter').on('change', function() {
+                invoiceStatusFilter = $(this).val();
+                invoicesTable.draw();
+            });
+            
+            $('#invoiceDateRangeFilter').on('change', function() {
+                invoiceDateRangeFilter = $(this).val();
+                invoicesTable.draw();
+            });
+        }
+    });
+});
+            
+            // Handle ledger invoice status changes
+            $(document).on('change', '.ledger-invoice-status-dropdown', function() {
+                var $select = $(this);
+                var driverId = $select.data('driver-id');
+                var invoiceId = $select.data('invoice-id');
+                var newStatus = $select.val();
+                
+                $.ajax({
+                    url: '/admin/drivers/' + driverId + '/invoices/' + invoiceId + '/update-status',
+                    method: 'PATCH',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ status: newStatus }),
+                    headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                    success: function(res) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Updated',
+                            text: 'Invoice status updated successfully!',
+                            timer: 1500,
+                            didClose: function() { 
+                                location.reload(); 
+                            }
+                        });
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Failed',
+                            text: 'Failed to update status. Please try again.'
+                        });
+                    }
+                });
+            });
+</script>
+@endpush
+@endsection
+
