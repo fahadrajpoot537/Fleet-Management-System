@@ -196,6 +196,7 @@
                                             <option value="repair" {{ $car->status == 'repair' ? 'selected' : '' }}>Repair
                                             </option>
                                             <option value="sold" {{ $car->status == 'sold' ? 'selected' : '' }}>Sold</option>
+                                            <option value="rent_to_buy" {{ $car->status == 'rent_to_buy' ? 'selected' : '' }}>Rent To Buy</option>
                                         </select>
                                     </td>
                                     <td>
@@ -330,6 +331,7 @@
                                 <option value="rented">Rented</option>
                                 <option value="repair">Repair</option>
                                 <option value="sold">Sold</option>
+                                <option value="rent_to_buy">Rent To Buy</option>
                             </select>
                             <select class="table-filter-dropdown" id="fuelTypeFilter">
                                 <option value="all">All Fuel Types</option>

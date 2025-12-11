@@ -146,7 +146,7 @@ class CarController extends Controller
         $car = Car::findOrFail($id);
         
         $validated = $request->validate([
-            'status' => ['required', 'string', 'in:available,rented,repair,sold'],
+            'status' => ['required', 'string', 'in:available,rented,repair,sold,rent_to_buy'],
             'status_reason' => ['nullable', 'string', 'max:1000'],
         ]);
         

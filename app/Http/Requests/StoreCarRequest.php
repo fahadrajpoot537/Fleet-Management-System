@@ -32,7 +32,7 @@ class StoreCarRequest extends FormRequest
             'fuel_type' => ['required', 'string', 'in:petrol,diesel,electric,hybrid,cng,lpg'],
             'seating_capacity' => ['required', 'integer', 'min:1', 'max:50'],
             'color' => ['required', 'string', 'min:2', 'max:50', 'regex:/^[a-zA-Z\s\-]+$/'],
-            'status' => ['nullable', 'string', 'in:available,rented,repair,sold'],
+            'status' => ['nullable', 'string', 'in:available,rented,repair,sold,rent_to_buy'],
             'websites' => ['nullable', 'array'],
             'websites.*' => ['string', 'in:mottocars,arrowcarhire'],
             'notes' => ['nullable', 'string', 'max:1000'],

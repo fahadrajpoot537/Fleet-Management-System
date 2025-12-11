@@ -14,7 +14,7 @@ class CarController extends Controller
      * Supports optional query parameters:
      *  - group_by=type  => groups results by `fuel_type`
      *  - fuel_type=petrol|diesel|...  => filter by fuel type
-     *  - status=available|rented|repair|sold => filter by status
+     *  - status=available|rented|repair|sold|rent_to_buy => filter by status
      *  - website=mottocars|arrowcarhire => filter by website
      *  - paginate=1 and per_page=15 => paginated response
      */
@@ -31,8 +31,9 @@ class CarController extends Controller
         }
 
         if ($request->filled('website')) {
-            $website = $request->query('website');
-            $query->whereJsonContains('websites', $website);
+            $website = trim($request->query('website'));
+            // Simple LIKE query - works on all MySQL versions
+            $query->where('websites', 'LIKE', '%"' . $website . '"%');
         }
 
         // eager load images
