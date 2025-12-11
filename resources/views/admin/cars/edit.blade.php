@@ -206,7 +206,8 @@
                                 <label for="status" class="form-label">Status</label>
                                 <select class="form-select @error('status') is-invalid @enderror" 
                                         id="status" 
-                                        name="status">
+                                        name="status"
+                                        onchange="togglePriceFields()">
                                     <option value="available" {{ old('status', $car->status) == 'available' ? 'selected' : '' }}>Available</option>
                                     <option value="rented" {{ old('status', $car->status) == 'rented' ? 'selected' : '' }}>Rented</option>
                                     <option value="repair" {{ old('status', $car->status) == 'repair' ? 'selected' : '' }}>Repair</option>
@@ -217,7 +218,7 @@
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
-                        
+
                             <div class="col-md-6 mb-3">
                                 <label for="websites" class="form-label">Website(s)</label>
                                 @php
@@ -243,6 +244,56 @@
                                 @error('websites')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                            </div>
+                        </div>
+
+                        <!-- Rent Price Fields (for available, rented, repair, sold) -->
+                        <div class="row" id="rentPriceFields">
+                            <div class="col-md-6 mb-3">
+                                <label for="rent_price" class="form-label">Rent Price (£)</label>
+                                <input type="number" 
+                                       class="form-control @error('rent_price') is-invalid @enderror" 
+                                       id="rent_price" 
+                                       name="rent_price" 
+                                       value="{{ old('rent_price', $car->rent_price) }}" 
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="e.g., 150.00">
+                                @error('rent_price')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="charge_type" class="form-label">Charge Type</label>
+                                <select class="form-select @error('charge_type') is-invalid @enderror" 
+                                        id="charge_type" 
+                                        name="charge_type">
+                                    <option value="weekly" {{ old('charge_type', $car->charge_type) == 'weekly' ? 'selected' : '' }}>Weekly</option>
+                                    <option value="monthly" {{ old('charge_type', $car->charge_type) == 'monthly' ? 'selected' : '' }}>Monthly</option>
+                                </select>
+                                @error('charge_type')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        </div>
+
+                        <!-- Rent To Buy Price Field (for rent_to_buy status) -->
+                        <div class="row" id="rentToBuyPriceField" style="display: none;">
+                            <div class="col-md-6 mb-3">
+                                <label for="rent_to_buy_price" class="form-label">Rent To Buy Price (£)</label>
+                                <input type="number" 
+                                       class="form-control @error('rent_to_buy_price') is-invalid @enderror" 
+                                       id="rent_to_buy_price" 
+                                       name="rent_to_buy_price" 
+                                       value="{{ old('rent_to_buy_price', $car->rent_to_buy_price) }}" 
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="e.g., 15000.00">
+                                @error('rent_to_buy_price')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <small class="text-muted">Total price for Rent To Buy option</small>
                             </div>
                         </div>
 
@@ -348,6 +399,26 @@
 
 @push('scripts')
 <script>
+    // Toggle price fields based on status
+    function togglePriceFields() {
+        const status = document.getElementById('status').value;
+        const rentPriceFields = document.getElementById('rentPriceFields');
+        const rentToBuyPriceField = document.getElementById('rentToBuyPriceField');
+        
+        if (status === 'rent_to_buy') {
+            rentPriceFields.style.display = 'none';
+            rentToBuyPriceField.style.display = 'flex';
+        } else {
+            rentPriceFields.style.display = 'flex';
+            rentToBuyPriceField.style.display = 'none';
+        }
+    }
+    
+    // Run on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        togglePriceFields();
+    });
+
     // Multiple images preview
     document.getElementById('images').addEventListener('change', function(e) {
         const preview = document.getElementById('imagePreview');
