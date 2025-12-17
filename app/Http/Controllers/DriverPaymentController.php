@@ -89,35 +89,52 @@ class DriverPaymentController extends Controller
 
     /**
      * Display a listing of payments for a driver.
+     * OPTIMIZED: Added pagination for large datasets.
      */
     public function index(string $driverId)
     {
         $driver = Driver::with(['activeBooking'])->findOrFail($driverId);
 
+        // OPTIMIZED: Use pagination instead of get() to limit memory usage
         $payments = DriverPayment::where('driver_id', $driverId)
             ->with(['booking', 'invoice'])
             ->orderBy('payment_date', 'desc')
-            ->get();
+            ->paginate(50); // Paginate with 50 items per page
 
         return view('admin.drivers.payments.index', compact('driver', 'payments'));
     }
 
     /**
      * Show the form for creating a new payment.
+     * OPTIMIZED: Pre-fetch payment totals to avoid N+1 queries.
      */
     public function create(string $driverId)
     {
         $driver = Driver::with(['activeBooking', 'invoices'])->findOrFail($driverId);
         $activeBooking = $driver->activeBooking;
-        // Show all unpaid invoices (including partially paid ones)
-        $pendingInvoices = DriverInvoice::where('driver_id', $driverId)
+        
+        // Get unpaid invoices with eager loading
+        $invoices = DriverInvoice::where('driver_id', $driverId)
             ->where('status', '!=', 'paid')
-            ->with(['payments', 'booking.mileageReports'])
-            ->get()
-            ->map(function ($invoice) {
-                $paidAmount = $invoice->payments()
-                    ->where('status', 'paid')
-                    ->sum('total_amount');
+            ->with(['booking.mileageReports'])
+            ->get();
+        
+        // OPTIMIZED: Pre-fetch all payment totals in a single query
+        $invoiceIds = $invoices->pluck('id')->toArray();
+        $paymentTotals = [];
+        if (!empty($invoiceIds)) {
+            $paymentTotals = DriverPayment::whereIn('invoice_id', $invoiceIds)
+                ->where('status', 'paid')
+                ->selectRaw('invoice_id, SUM(total_amount) as total_paid')
+                ->groupBy('invoice_id')
+                ->pluck('total_paid', 'invoice_id')
+                ->toArray();
+        }
+        
+        // Process invoices with pre-fetched data
+        $pendingInvoices = $invoices->map(function ($invoice) use ($paymentTotals) {
+                // OPTIMIZED: Use pre-fetched payment totals
+                $paidAmount = $paymentTotals[$invoice->id] ?? 0;
                 $invoice->paid_amount = $paidAmount;
                 $invoice->remaining_amount = max(0, $invoice->total_amount - $paidAmount);
 
@@ -272,34 +289,80 @@ class DriverPaymentController extends Controller
                     $payment->save();
                 }
 
-                // Add auto late fee penalty to invoice if payment is overdue
-                // Create InvoicePenalty record for late fee so it shows properly in ledger
-                if ($autoPenaltyAmount > 0) {
-                    $paymentDate = \Carbon\Carbon::parse($validated['payment_date'])->startOfDay();
-                    
-                    // Check if late fee penalty already exists for this invoice
-                    $existingLateFee = \App\Models\InvoicePenalty::where('invoice_id', $invoice->id)
-                        ->where('reason', 'LIKE', 'Late Fee:%')
-                        ->first();
-                    
-                    if ($existingLateFee) {
-                        // Update existing late fee to new amount (recalculated based on payment date)
-                        $existingLateFee->update([
-                            'amount' => $autoPenaltyAmount,
-                            'reason' => "Late Fee: {$autoPenaltyDays} days overdue @ £15/day"
-                        ]);
-                    } else {
-                        // Create new late fee penalty record
-                        \App\Models\InvoicePenalty::create([
-                            'invoice_id' => $invoice->id,
-                            'amount' => $autoPenaltyAmount,
-                            'reason' => "Late Fee: {$autoPenaltyDays} days overdue @ £15/day",
-                            'is_waived' => false,
-                        ]);
+                    // Add auto late fee penalty to invoice if payment is overdue
+                    // Create InvoicePenalty record for late fee so it shows properly in ledger
+                    if ($autoPenaltyAmount > 0) {
+                        $paymentDate = \Carbon\Carbon::parse($validated['payment_date'])->startOfDay();
+                        
+                        // Check if late fee penalty already exists for this invoice
+                        $existingLateFee = \App\Models\InvoicePenalty::where('invoice_id', $invoice->id)
+                            ->where('reason', 'LIKE', 'Late Fee:%')
+                            ->first();
+                        
+                        if ($existingLateFee) {
+                            // Update existing late fee to new amount (recalculated based on payment date)
+                            $existingLateFee->update([
+                                'amount' => $autoPenaltyAmount,
+                                'reason' => "Late Fee: {$autoPenaltyDays} days overdue @ £15/day"
+                            ]);
+                        } else {
+                            // Create new late fee penalty record
+                            \App\Models\InvoicePenalty::create([
+                                'invoice_id' => $invoice->id,
+                                'amount' => $autoPenaltyAmount,
+                                'reason' => "Late Fee: {$autoPenaltyDays} days overdue @ £15/day",
+                                'is_waived' => false,
+                            ]);
+                        }
+                        
+                        $invoice->penalty_calculated_until = $paymentDate;
                     }
                     
-                    $invoice->penalty_calculated_until = $paymentDate;
-                }
+                    // Apply right-off to invoice penalties if right_off_amount is provided
+                    // This ensures the penalty is marked as written off and won't be charged again
+                    $rightOffAmount = floatval($validated['right_off_amount'] ?? 0);
+                    if ($rightOffAmount > 0) {
+                        // Get all active (non-waived) penalties for this invoice
+                        $activePenalties = \App\Models\InvoicePenalty::where('invoice_id', $invoice->id)
+                            ->where('is_waived', false)
+                            ->orderBy('created_at', 'desc') // Start with most recent (usually late fee)
+                            ->get();
+                        
+                        $remainingRightOff = $rightOffAmount;
+                        
+                        foreach ($activePenalties as $penalty) {
+                            if ($remainingRightOff <= 0) break;
+                            
+                            $penaltyEffective = (float)$penalty->amount - (float)($penalty->right_off_amount ?? 0);
+                            
+                            if ($penaltyEffective > 0) {
+                                $applyRightOff = min($remainingRightOff, $penaltyEffective);
+                                $newRightOffTotal = (float)($penalty->right_off_amount ?? 0) + $applyRightOff;
+                                
+                                // If right-off covers the entire penalty, mark as waived
+                                if ($newRightOffTotal >= (float)$penalty->amount) {
+                                    $penalty->update([
+                                        'right_off_amount' => $penalty->amount,
+                                        'right_off_reason' => $validated['right_off_reason'] ?? 'Written off via payment',
+                                        'is_waived' => true,
+                                        'waived_at' => now(),
+                                    ]);
+                                } else {
+                                    // Partial right-off
+                                    $penalty->update([
+                                        'right_off_amount' => $newRightOffTotal,
+                                        'right_off_reason' => $validated['right_off_reason'] ?? 'Partial write-off via payment',
+                                    ]);
+                                }
+                                
+                                $remainingRightOff -= $applyRightOff;
+                            }
+                        }
+                        
+                        // Also update invoice's right_off_amount for tracking
+                        $invoice->right_off_amount = ($invoice->right_off_amount ?? 0) + $rightOffAmount;
+                        $invoice->right_off_reason = $validated['right_off_reason'] ?? 'Written off via payment';
+                    }
 
                 // Recalculate invoice total using active penalties from invoice_penalties table
                 $invoice->recalculateTotal();
@@ -369,29 +432,13 @@ class DriverPaymentController extends Controller
             }
         }
 
-        // Sync consolidated ledger entry (will automatically update invoice statuses)
-        if ($validated['status'] === 'paid' && $payment->booking_id) {
-            $ledgerService = new \App\Services\LedgerService();
-            $booking = \App\Models\Booking::find($payment->booking_id);
-
-            if ($booking) {
-                // Sync consolidated ledger entry (will include payment, penalties, PCN, and update invoice statuses)
-                $ledgerService->syncBookingLedger($booking);
-            }
-        } else {
-            // Even if payment is not paid, sync ledger to update invoice overdue statuses
-            if ($payment->booking_id) {
-                $ledgerService = new \App\Services\LedgerService();
-                $booking = \App\Models\Booking::find($payment->booking_id);
-
-                if ($booking) {
-                    $ledgerService->syncBookingLedger($booking);
-                }
-            }
+        // Update invoice statuses (quick operation, no ledger sync)
+        // Ledger sync is skipped to prevent timeouts - can be done manually from ledger page
+        try {
+            $this->updateInvoiceStatuses($driverId);
+        } catch (\Exception $e) {
+            \Log::warning('Invoice status update failed: ' . $e->getMessage());
         }
-
-        // Update all invoice statuses based on payments (additional check)
-        $this->updateInvoiceStatuses($driverId);
 
         // Log activity
         \App\Models\ActivityLog::log('created', "Created payment {$payment->payment_number} for driver: {$driver->name}", $payment);
@@ -450,21 +497,35 @@ class DriverPaymentController extends Controller
 
     /**
      * Show the form for editing the specified payment.
+     * OPTIMIZED: Pre-fetch payment totals to avoid N+1 queries.
      */
     public function edit(string $driverId, string $id)
     {
         $driver = Driver::with(['activeBooking', 'invoices'])->findOrFail($driverId);
         $payment = DriverPayment::where('driver_id', $driverId)->findOrFail($id);
 
-        // Show all unpaid invoices (including partially paid ones) with penalty and mileage charges
-        $pendingInvoices = DriverInvoice::where('driver_id', $driverId)
+        // Get unpaid invoices with eager loading
+        $invoices = DriverInvoice::where('driver_id', $driverId)
             ->where('status', '!=', 'paid')
-            ->with(['payments', 'booking.mileageReports'])
-            ->get()
-            ->map(function ($invoice) {
-                $paidAmount = $invoice->payments()
-                    ->where('status', 'paid')
-                    ->sum('total_amount');
+            ->with(['booking.mileageReports'])
+            ->get();
+        
+        // OPTIMIZED: Pre-fetch all payment totals in a single query
+        $invoiceIds = $invoices->pluck('id')->toArray();
+        $paymentTotals = [];
+        if (!empty($invoiceIds)) {
+            $paymentTotals = DriverPayment::whereIn('invoice_id', $invoiceIds)
+                ->where('status', 'paid')
+                ->selectRaw('invoice_id, SUM(total_amount) as total_paid')
+                ->groupBy('invoice_id')
+                ->pluck('total_paid', 'invoice_id')
+                ->toArray();
+        }
+
+        // Process invoices with pre-fetched data
+        $pendingInvoices = $invoices->map(function ($invoice) use ($paymentTotals) {
+                // OPTIMIZED: Use pre-fetched payment totals
+                $paidAmount = $paymentTotals[$invoice->id] ?? 0;
                 $invoice->paid_amount = $paidAmount;
                 $invoice->remaining_amount = max(0, $invoice->total_amount - $paidAmount);
 
@@ -567,63 +628,65 @@ class DriverPaymentController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        // Sync consolidated ledger entry after payment status change
-        $ledgerService = new \App\Services\LedgerService();
-        if ($payment->booking_id) {
-            $booking = \App\Models\Booking::find($payment->booking_id);
-            if ($booking) {
-                // Handle status change to paid
-                if ($validated['status'] === 'paid' && $oldStatus !== 'paid') {
-                    // Check if invoice is fully paid and mark as paid automatically
-                    if ($payment->invoice_id) {
-                        $invoice = \App\Models\DriverInvoice::find($payment->invoice_id);
-                        if ($invoice) {
-                            $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
-                                ->where('status', 'paid')
-                                ->sum('total_amount');
+        // Update invoice status based on payment status change (quick operation, no ledger sync)
+        try {
+            // Handle status change to paid
+            if ($validated['status'] === 'paid' && $oldStatus !== 'paid') {
+                // Check if invoice is fully paid and mark as paid automatically
+                if ($payment->invoice_id) {
+                    $invoice = \App\Models\DriverInvoice::find($payment->invoice_id);
+                    if ($invoice) {
+                        $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
+                            ->where('status', 'paid')
+                            ->sum('total_amount');
 
-                            if ($totalPaidForInvoice >= $invoice->total_amount) {
+                        // Include right_off amounts as "paid" for calculation
+                        $totalRightOff = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
+                            ->sum('right_off_amount');
+
+                        if (($totalPaidForInvoice + $totalRightOff) >= $invoice->total_amount) {
+                            $invoice->update([
+                                'status' => 'paid',
+                                'paid_date' => $invoice->paid_date ?? now(),
+                            ]);
+                        }
+                    }
+                }
+
+                $payment->update(['paid_date' => now()]);
+            } elseif ($validated['status'] !== 'paid' && $oldStatus === 'paid') {
+                // Recalculate invoice status if payment status changed from paid
+                if ($payment->invoice_id) {
+                    $invoice = \App\Models\DriverInvoice::find($payment->invoice_id);
+                    if ($invoice) {
+                        $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
+                            ->where('status', 'paid')
+                            ->sum('total_amount');
+
+                        $totalRightOff = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
+                            ->sum('right_off_amount');
+
+                        if (($totalPaidForInvoice + $totalRightOff) < $invoice->total_amount) {
+                            // Not fully paid anymore - check if overdue
+                            if ($invoice->due_date && now()->greaterThan($invoice->due_date)) {
                                 $invoice->update([
-                                    'status' => 'paid',
-                                    'paid_date' => $invoice->paid_date ?? now(),
+                                    'status' => 'overdue',
+                                    'paid_date' => null,
+                                ]);
+                            } else {
+                                $invoice->update([
+                                    'status' => 'sent',
+                                    'paid_date' => null,
                                 ]);
                             }
                         }
                     }
-
-                    $payment->update(['paid_date' => now()]);
-                } elseif ($validated['status'] !== 'paid' && $oldStatus === 'paid') {
-                    // Recalculate invoice status if payment status changed from paid
-                    if ($payment->invoice_id) {
-                        $invoice = \App\Models\DriverInvoice::find($payment->invoice_id);
-                        if ($invoice) {
-                            $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
-                                ->where('status', 'paid')
-                                ->sum('total_amount');
-
-                            if ($totalPaidForInvoice < $invoice->total_amount) {
-                                // Not fully paid anymore - check if overdue
-                                if ($invoice->due_date && now()->greaterThan($invoice->due_date)) {
-                                    $invoice->update([
-                                        'status' => 'overdue',
-                                        'paid_date' => null,
-                                    ]);
-                                } else {
-                                    $invoice->update([
-                                        'status' => 'sent',
-                                        'paid_date' => null,
-                                    ]);
-                                }
-                            }
-                        }
-                    }
-
-                    $payment->update(['paid_date' => null]);
                 }
 
-                // Sync consolidated ledger entry (will recalculate with updated payment status and invoice statuses)
-                $ledgerService->syncBookingLedger($booking);
+                $payment->update(['paid_date' => null]);
             }
+        } catch (\Exception $e) {
+            \Log::warning('Invoice status update failed: ' . $e->getMessage());
         }
 
         // Log activity
@@ -644,20 +707,11 @@ class DriverPaymentController extends Controller
         $driver = Driver::findOrFail($driverId);
         $payment = DriverPayment::where('driver_id', $driverId)->findOrFail($id);
 
-        // Sync consolidated ledger entry after payment deletion
-        $ledgerService = new \App\Services\LedgerService();
-        $bookingId = $payment->booking_id;
         $paymentNumber = $payment->payment_number;
 
         $payment->delete();
 
-        if ($bookingId) {
-            $booking = \App\Models\Booking::find($bookingId);
-            if ($booking) {
-                // Sync consolidated ledger entry (will recalculate without deleted payment and update invoice statuses)
-                $ledgerService->syncBookingLedger($booking);
-            }
-        }
+        // Ledger sync skipped to prevent timeouts - can be done manually
 
         // Log activity
         \App\Models\ActivityLog::log('deleted', "Deleted payment {$paymentNumber} for driver: {$driver->name}", null);

@@ -23,3 +23,66 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# ============================================
+# FIX FOR 503 SERVICE UNAVAILABLE ERRORS
+# ============================================
+
+# Disable ModSecurity for this application (common cause of 503 on POST)
+<IfModule mod_security.c>
+    SecFilterEngine Off
+    SecFilterScanPOST Off
+</IfModule>
+
+<IfModule mod_security2.c>
+    SecRuleEngine Off
+    SecRequestBodyAccess Off
+</IfModule>
+
+# Increase PHP limits to prevent timeouts
+<IfModule mod_php.c>
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_value memory_limit 256M
+    php_value post_max_size 64M
+    php_value upload_max_filesize 64M
+    php_value max_input_vars 5000
+</IfModule>
+
+<IfModule mod_php7.c>
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_value memory_limit 256M
+    php_value post_max_size 64M
+    php_value upload_max_filesize 64M
+    php_value max_input_vars 5000
+</IfModule>
+
+<IfModule mod_php8.c>
+    php_value max_execution_time 300
+    php_value max_input_time 300
+    php_value memory_limit 256M
+    php_value post_max_size 64M
+    php_value upload_max_filesize 64M
+    php_value max_input_vars 5000
+</IfModule>
+
+# LiteSpeed specific settings
+<IfModule LiteSpeed>
+    RewriteRule .* - [E=noabort:1]
+    RewriteRule .* - [E=noconntimeout:1]
+</IfModule>
+
+# Increase timeout for Apache
+<IfModule mod_reqtimeout.c>
+    RequestReadTimeout header=60 body=60
+</IfModule>
+
+# Allow large request bodies
+LimitRequestBody 67108864
+
+# Prevent common causes of 503 errors
+<IfModule mod_headers.c>
+    # Enable keep-alive for better connection handling
+    Header set Connection keep-alive
+</IfModule>

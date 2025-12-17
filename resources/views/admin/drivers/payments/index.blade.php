@@ -108,6 +108,13 @@
                             </tbody>
                         </table>
                     </div>
+                    
+                    {{-- Laravel Pagination Links --}}
+                    @if(method_exists($payments, 'links'))
+                    <div class="d-flex justify-content-center mt-4">
+                        {{ $payments->links() }}
+                    </div>
+                    @endif
                 @else
                     <div class="text-center py-5">
                         <i class="bi bi-inbox fs-1 text-muted"></i>

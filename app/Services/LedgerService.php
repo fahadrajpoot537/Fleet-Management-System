@@ -140,6 +140,10 @@ class LedgerService
      */
     public function syncBookingLedger(Booking $booking): void
     {
+        // Increase execution time limit for this heavy operation
+        // This prevents "Maximum execution time exceeded" errors
+        set_time_limit(300); // 5 minutes
+        
         $ledgerEntry = $this->getOrCreateBookingLedger($booking);
 
         // Get all invoices for this booking
@@ -221,11 +225,22 @@ class LedgerService
 
             // Calculate unpaid amount using EFFECTIVE total (excludes waived penalties)
             // This prevents waived penalties from affecting security deposit
+            // IMPORTANT: Right-off amounts are also considered as "paid/forgiven"
             $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
                 ->where('status', 'paid')
                 ->sum('total_amount');
+            
+            // Add right-off amounts (forgiven amounts should not count as unpaid)
+            $totalRightOffForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
+                ->sum('right_off_amount');
+            
+            // Also consider invoice-level right-off
+            $invoiceRightOff = (float)($invoice->right_off_amount ?? 0);
+            
+            // Total "settled" amount = paid + right_off (all sources)
+            $totalSettled = $totalPaidForInvoice + $totalRightOffForInvoice + $invoiceRightOff;
 
-            $unpaidAmount = max(0, $effectiveTotal - $totalPaidForInvoice);
+            $unpaidAmount = max(0, $effectiveTotal - $totalSettled);
             if ($unpaidAmount > 0) {
                 $totalUnpaidInvoices += $unpaidAmount;
                 $unpaidInvoiceList[] = 'Invoice ' . $invoice->invoice_number . ' (Unpaid: £' . number_format($unpaidAmount, 2) . ')';
@@ -466,6 +481,9 @@ class LedgerService
      */
     public function recalculateDriverBalances(string $driverId): void
     {
+        // Increase execution time limit
+        set_time_limit(300);
+        
         $entries = DriverLedger::where('driver_id', $driverId)
             ->orderBy('created_at', 'asc')
             ->orderBy('id', 'asc')
@@ -563,9 +581,13 @@ class LedgerService
     /**
      * Get transaction rows for a booking ledger entry (for sheet display).
      * Returns individual transaction entries with running totals.
+     * OPTIMIZED: Pre-load all related data to avoid N+1 queries.
      */
     public function getTransactionRows(Booking $booking): array
     {
+        // Increase execution time limit for this heavy operation
+        set_time_limit(120); // 2 minutes (reduced from 5)
+        
         $rows = [];
         $runningSecurityDeposit = 0;
         $runningPaidAmount = 0;
@@ -605,11 +627,32 @@ class LedgerService
             ];
         }
 
-        // 2. Invoice Entries
+        // 2. Invoice Entries - OPTIMIZED: Eager load penalties
         $invoices = \App\Models\DriverInvoice::where('booking_id', $booking->id)
             ->where('driver_id', $booking->driver_id)
+            ->with(['penalties']) // Eager load penalties to avoid N+1
             ->orderBy('invoice_date', 'asc')
             ->get();
+        
+        // OPTIMIZED: Pre-fetch all payment totals for invoices in a single query
+        $invoiceIds = $invoices->pluck('id')->toArray();
+        $paymentTotals = [];
+        $rightOffTotals = [];
+        
+        if (!empty($invoiceIds)) {
+            $paymentTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
+                ->where('status', 'paid')
+                ->selectRaw('invoice_id, SUM(total_amount) as total_paid')
+                ->groupBy('invoice_id')
+                ->pluck('total_paid', 'invoice_id')
+                ->toArray();
+            
+            $rightOffTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
+                ->selectRaw('invoice_id, SUM(right_off_amount) as total_right_off')
+                ->groupBy('invoice_id')
+                ->pluck('total_right_off', 'invoice_id')
+                ->toArray();
+        }
 
         // IMPORTANT: Mileage report ki penalty agar pay nahi hui ya kisi invoice me nahi hai,
         // to wo last unpaid invoice me automatically add ho jayegi
@@ -696,13 +739,13 @@ class LedgerService
         }
 
         foreach ($invoices as $invoice) {
-            // Refresh invoice to get latest total_amount (including any penalties)
-            $invoice->refresh();
-            
-            // Ensure invoice total includes all active penalties
-            $activePenaltyTotal = $invoice->activePenalties()->get()->sum(function ($p) {
-                return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
-            });
+            // OPTIMIZED: Don't refresh - use eager loaded data
+            // Ensure invoice total includes all active penalties (use eager loaded penalties)
+            $activePenaltyTotal = $invoice->penalties
+                ->where('is_waived', false)
+                ->sum(function ($p) {
+                    return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
+                });
             $expectedTotal = (float)$invoice->subtotal 
                 + (float)($invoice->tax ?? 0) 
                 + $activePenaltyTotal 
@@ -711,13 +754,20 @@ class LedgerService
             // Use the higher of stored total or calculated total (to ensure penalties are included)
             $invoiceTotal = max((float)$invoice->total_amount, $expectedTotal);
             
-            // Calculate paid amount for this invoice
-            $totalPaidForInvoice = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
-                ->where('status', 'paid')
-                ->sum('total_amount');
+            // OPTIMIZED: Use pre-fetched payment totals instead of querying
+            $totalPaidForInvoice = $paymentTotals[$invoice->id] ?? 0;
+            
+            // OPTIMIZED: Use pre-fetched right-off totals
+            $totalRightOffForInvoice = $rightOffTotals[$invoice->id] ?? 0;
+            
+            // Also consider invoice-level right-off
+            $invoiceRightOff = (float)($invoice->right_off_amount ?? 0);
+            
+            // Total settled = paid + all right-offs
+            $totalSettled = $totalPaidForInvoice + $totalRightOffForInvoice + $invoiceRightOff;
 
-            // Calculate unpaid amount (includes any unpaid penalties)
-            $unpaidForInvoice = max(0, $invoiceTotal - $totalPaidForInvoice);
+            // Calculate unpaid amount (includes any unpaid penalties, minus right-offs)
+            $unpaidForInvoice = max(0, $invoiceTotal - $totalSettled);
             
             // Calculate unpaid penalty portion
             // Unpaid penalty = total penalty - (paid amount that covers penalty)
@@ -834,25 +884,33 @@ class LedgerService
             // Recalculate unpaid amount after this payment
             $runningUnpaidAmount = 0;
 
-            // Calculate unpaid for ALL invoices after this payment
+            // OPTIMIZED: Calculate unpaid for ALL invoices using pre-fetched data
             // Unpaid amount (regardless of invoice status) should be deducted from Security Deposit
+            // IMPORTANT: Right-off amounts are treated as "settled" and do NOT count as unpaid
             foreach ($invoices as $inv) {
-                // Refresh invoice to get latest total
-                $inv->refresh();
-                $activePenaltyForInv = $inv->activePenalties()->get()->sum(function ($p) {
-                    return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
-                });
+                // OPTIMIZED: Use eager loaded penalties instead of querying
+                $activePenaltyForInv = $inv->penalties
+                    ->where('is_waived', false)
+                    ->sum(function ($p) {
+                        return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
+                    });
                 $invTotal = max((float)$inv->total_amount, 
                     (float)$inv->subtotal + (float)($inv->tax ?? 0) + $activePenaltyForInv - (float)($inv->discount ?? 0));
                 
-                $paidForInv = \App\Models\DriverPayment::where('invoice_id', $inv->id)
-                    ->where('status', 'paid')
-                    ->where('payment_date', '<=', $payment->payment_date)
-                    ->sum('total_amount');
-                $unpaidForInv = max(0, $invTotal - $paidForInv);
+                // OPTIMIZED: Use pre-fetched payment totals
+                $paidForInv = $paymentTotals[$inv->id] ?? 0;
+                
+                // OPTIMIZED: Use pre-fetched right-off totals
+                $rightOffForInv = $rightOffTotals[$inv->id] ?? 0;
+                $invoiceRightOff = (float)($inv->right_off_amount ?? 0);
+                
+                // Total settled = paid + right-offs
+                $totalSettledForInv = $paidForInv + $rightOffForInv + $invoiceRightOff;
+                
+                $unpaidForInv = max(0, $invTotal - $totalSettledForInv);
 
                 // ANY unpaid amount deducts from security deposit (regardless of invoice status label)
-                // Example: Invoice £230, Paid £200, Unpaid £30 -> SD minus £30
+                // But right-off amounts are NOT counted as unpaid
                 $coveredBySD = 0;
                 if ($runningSecurityDeposit > 0 && $unpaidForInv > 0) {
                     $coveredBySD = min($runningSecurityDeposit, $unpaidForInv);
@@ -914,6 +972,8 @@ class LedgerService
                 'credit' => $payment->total_amount,
                 'base_amount' => $payment->base_amount,
                 'penalty_amount' => $payment->penalty_amount ?? 0,
+                'right_off_amount' => $payment->right_off_amount ?? 0,
+                'right_off_reason' => $payment->right_off_reason ?? null,
                 'security_deposit' => $runningSecurityDeposit,
                 'paid_amount' => $runningPaidAmount,
                 'unpaid_amount' => $runningUnpaidAmount,
