@@ -39,8 +39,8 @@ class BookingController extends Controller
             $driver = Driver::findOrFail($driverId);
         }
         
-        // Get available cars (not currently assigned)
-        $availableCars = Car::where('status', 'available')
+        // Get available cars (not currently assigned) - includes rent_to_buy status
+        $availableCars = Car::whereIn('status', ['available', 'rent_to_buy'])
             ->whereDoesntHave('activeBooking')
             ->get();
         
@@ -84,10 +84,10 @@ class BookingController extends Controller
     {
         $booking = Booking::with(['car', 'driver'])->findOrFail($id);
         
-        // Get available cars (not currently assigned or the current car)
+        // Get available cars (not currently assigned or the current car) - includes rent_to_buy status
         $availableCars = Car::where(function($query) use ($booking) {
             $query->where(function($q) {
-                $q->where('status', 'available')
+                $q->whereIn('status', ['available', 'rent_to_buy'])
                   ->whereDoesntHave('activeBooking');
             })->orWhere('id', $booking->car_id);
         })->get();
@@ -166,9 +166,9 @@ class BookingController extends Controller
             return back()->withErrors(['error' => 'Only active bookings can be swapped.']);
         }
         
-        // Get available cars (not currently assigned, excluding current car)
+        // Get available cars (not currently assigned, excluding current car) - includes rent_to_buy status
         $availableCars = Car::where(function($query) use ($booking) {
-            $query->where('status', 'available')
+            $query->whereIn('status', ['available', 'rent_to_buy'])
                   ->whereDoesntHave('activeBooking')
                   ->where('id', '!=', $booking->car_id);
         })->get();

@@ -11,6 +11,7 @@ class DriverLedgerController extends Controller
 {
     /**
      * Display ledger and invoices for a driver (with tabs).
+     * OPTIMIZED: Removed heavy getTransactionRows loop - transaction rows are now loaded only in show/print views.
      */
     public function index(string $driverId)
     {
@@ -18,7 +19,7 @@ class DriverLedgerController extends Controller
         
         // Get consolidated ledger entries (one per booking)
         $ledgerEntries = DriverLedger::where('driver_id', $driverId)
-            ->with(['booking'])
+            ->with(['booking.car'])
             ->orderBy('created_at', 'desc')
             ->get()
             ->unique('booking_id')
@@ -28,27 +29,13 @@ class DriverLedgerController extends Controller
         $ledgerService = new \App\Services\LedgerService();
         $ledgerSummary = $ledgerService->getLedgerSummary($driverId);
         
-        // Get transaction rows for each booking (for sheet display)
+        // OPTIMIZED: Don't load transaction rows on index page - too heavy for listing
+        // Transaction rows are loaded on-demand in show() and print() views
         $transactionRows = [];
-        foreach ($ledgerEntries as $entry) {
-            if ($entry->booking) {
-                $rows = $ledgerService->getTransactionRows($entry->booking);
-                foreach ($rows as $row) {
-                    $row['booking_id'] = $entry->booking_id;
-                    $row['booking_number'] = $entry->booking->booking_number;
-                    $transactionRows[] = $row;
-                }
-            }
-        }
         
-        // Sort transaction rows by date
-        usort($transactionRows, function($a, $b) {
-            return strtotime($a['date']) - strtotime($b['date']);
-        });
-        
-        // Get invoices for reference
+        // Get invoices for reference with eager loading
         $invoices = \App\Models\DriverInvoice::where('driver_id', $driverId)
-            ->with(['booking', 'payments'])
+            ->with(['booking', 'payments', 'penalties'])
             ->orderBy('invoice_date', 'desc')
             ->get();
         
@@ -66,15 +53,26 @@ class DriverLedgerController extends Controller
         // Current balance is the last entry's balance
         $currentBalance = $ledgerEntries->last() ? $ledgerEntries->last()->balance : 0;
         
+        // OPTIMIZED: Pre-fetch all payment totals for invoices in a single query
+        $invoiceIds = $invoices->pluck('id')->toArray();
+        $paymentTotals = [];
+        if (!empty($invoiceIds)) {
+            $paymentTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
+                ->where('status', 'paid')
+                ->selectRaw('invoice_id, SUM(total_amount) as total_paid')
+                ->groupBy('invoice_id')
+                ->pluck('total_paid', 'invoice_id')
+                ->toArray();
+        }
+        
         // Calculate invoice-based summary for the invoices tab
         $totalInvoiceDebits = $invoices->sum('total_amount');
         $totalInvoiceCredits = 0;
         $invoiceBreakdown = [];
         
         foreach ($invoices as $invoice) {
-            $invoicePayments = \App\Models\DriverPayment::where('invoice_id', $invoice->id)
-                ->where('status', 'paid')
-                ->sum('total_amount');
+            // OPTIMIZED: Use pre-fetched payment totals
+            $invoicePayments = $paymentTotals[$invoice->id] ?? 0;
             
             $totalInvoiceCredits += $invoicePayments;
             
@@ -159,16 +157,36 @@ class DriverLedgerController extends Controller
         $debit = $validated['debit'] ?? 0;
         $credit = $validated['credit'] ?? 0;
 
-        // If booking_id is provided, sync consolidated ledger entry for that booking
+        // If booking_id is provided, get existing ledger entry (no sync to prevent timeouts)
         if ($validated['booking_id']) {
             $booking = Booking::find($validated['booking_id']);
             if ($booking) {
-                $ledgerService = new \App\Services\LedgerService();
-                // Sync booking ledger (will update the single consolidated entry)
-                $ledgerService->syncBookingLedger($booking);
                 $ledgerEntry = DriverLedger::where('booking_id', $booking->id)
                     ->where('driver_id', $driverId)
                     ->first();
+                    
+                // Create ledger entry if not exists
+                if (!$ledgerEntry) {
+                    $lastEntry = DriverLedger::where('driver_id', $driverId)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+                    $previousBalance = $lastEntry ? $lastEntry->balance : 0;
+                    
+                    $ledgerEntry = DriverLedger::create([
+                        'driver_id' => $driverId,
+                        'booking_id' => $booking->id,
+                        'entry_type' => $validated['entry_type'],
+                        'period_type' => $validated['period_type'],
+                        'period_start_date' => $validated['period_start_date'],
+                        'period_end_date' => $validated['period_end_date'],
+                        'description' => $validated['description'],
+                        'debit' => $debit,
+                        'credit' => $credit,
+                        'balance' => $previousBalance + $debit - $credit,
+                        'reference_number' => $validated['reference_number'] ?? null,
+                        'notes' => $validated['notes'] ?? null,
+                    ]);
+                }
             } else {
                 return back()->withErrors(['booking_id' => 'Selected booking does not exist.'])->withInput();
             }
@@ -406,25 +424,37 @@ class DriverLedgerController extends Controller
 
         // Get booking from first invoice
         $firstInvoice = $invoices->first();
+        $ledgerEntry = null;
         if ($firstInvoice->booking_id) {
             $booking = Booking::find($firstInvoice->booking_id);
             if ($booking) {
-                // Update consolidated ledger entry for this booking
-                $ledgerService = new \App\Services\LedgerService();
-        $debit = $validated['entry_type'] === 'charge' ? $totalAmount : 0;
-        $credit = $validated['entry_type'] === 'payment' ? $totalAmount : 0;
-                
-                $ledgerService->updateBookingLedger(
-                    $booking,
-                    $debit,
-                    $credit,
-                    $description,
-                    $validated['notes'] ?? ''
-                );
-                
+                // Get or create ledger entry (no sync to prevent timeouts)
                 $ledgerEntry = DriverLedger::where('booking_id', $booking->id)
                     ->where('driver_id', $driverId)
                     ->first();
+                    
+                if (!$ledgerEntry) {
+                    $lastEntry = DriverLedger::where('driver_id', $driverId)
+                        ->orderBy('created_at', 'desc')
+                        ->first();
+                    $previousBalance = $lastEntry ? $lastEntry->balance : 0;
+                    $debit = $validated['entry_type'] === 'charge' ? $totalAmount : 0;
+                    $credit = $validated['entry_type'] === 'payment' ? $totalAmount : 0;
+                    
+                    $ledgerEntry = DriverLedger::create([
+                        'driver_id' => $driverId,
+                        'booking_id' => $booking->id,
+                        'entry_type' => $validated['entry_type'],
+                        'period_type' => 'weekly',
+                        'period_start_date' => now(),
+                        'period_end_date' => now(),
+                        'description' => $description,
+                        'debit' => $debit,
+                        'credit' => $credit,
+                        'balance' => $previousBalance + $debit - $credit,
+                        'notes' => $validated['notes'] ?? null,
+                    ]);
+                }
             } else {
                 return back()->withErrors(['invoice_ids' => 'Booking not found for selected invoices.'])->withInput();
             }

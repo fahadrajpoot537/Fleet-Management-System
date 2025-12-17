@@ -897,6 +897,26 @@
             }
         });
 
+        // Handle expense form submission - update URL with selected car ID
+        $('#quickExpenseForm').on('submit', function(e) {
+            const carId = $('#quick_expense_car_id').val();
+            
+            if (!carId) {
+                e.preventDefault();
+                alert('Please select a car');
+                $('#quick_expense_car_id').focus();
+                return false;
+            }
+            
+            // Update form action with selected car ID (replace /0/ with /{carId}/)
+            const baseUrl = $(this).attr('action');
+            const newUrl = baseUrl.replace('/0/', '/' + carId + '/');
+            $(this).attr('action', newUrl);
+            
+            // Remove car_id from query string since it's now in the URL
+            $('#quick_expense_car_id').removeAttr('name');
+        });
+
         // Handle invoice form submission
         $('#quickInvoiceForm').on('submit', function(e) {
             const invoiceType = $('#modal_invoice_type').val();

@@ -24,8 +24,21 @@ class CarExpenseController extends Controller
     /**
      * Show the form for creating a new expense.
      */
-    public function create(string $carId)
+    public function create(Request $request, string $carId)
     {
+        // Fallback: if carId is 0 and car_id is provided in query string, use that
+        if ($carId == '0' && $request->has('car_id')) {
+            $carId = $request->input('car_id');
+        }
+        
+        // If carId is still 0 or invalid, redirect to cars list with error
+        if ($carId == '0' || empty($carId)) {
+            $user = auth()->user();
+            $redirectRoute = $user->isAdmin() ? 'admin.cars.index' : ($user->isManager() ? 'manager.cars.index' : 'employee.cars.index');
+            return redirect()->route($redirectRoute)
+                ->with('error', 'Please select a car to add expenses.');
+        }
+        
         $car = Car::findOrFail($carId);
         return view('admin.cars.expenses.create', compact('car'));
     }
@@ -74,11 +87,7 @@ class CarExpenseController extends Controller
                 $car->update(['status' => 'repair']);
             }
             
-            // Sync consolidated ledger entry if it's a repair expense
-            $ledgerService = new \App\Services\LedgerService();
-            if ($car->activeBooking) {
-                $ledgerService->syncBookingLedger($car->activeBooking);
-            }
+            // Ledger sync skipped to prevent timeouts
         }
 
         // Log activity
@@ -147,11 +156,7 @@ class CarExpenseController extends Controller
             'month_year' => $monthYear,
         ]);
 
-        // Sync consolidated ledger entry for repair expenses
-        $ledgerService = new \App\Services\LedgerService();
-        if ($car->activeBooking && ($oldExpenseType === 'repair' || $validated['expense_type'] === 'repair')) {
-            $ledgerService->syncBookingLedger($car->activeBooking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         // Log activity
         \App\Models\ActivityLog::log('updated', "Updated {$validated['expense_type']} expense for car: {$car->make_model}", $expense);
@@ -172,18 +177,9 @@ class CarExpenseController extends Controller
         $expense = CarExpense::where('car_id', $carId)->findOrFail($id);
         $expenseData = $expense->toArray();
         
-        // Sync consolidated ledger entry after repair expense deletion
-        $ledgerService = new \App\Services\LedgerService();
-        $expenseType = $expense->expense_type;
-        $booking = $car->activeBooking;
-        
         $expense->delete();
         
-        if ($expenseType === 'repair' && $booking) {
-            $ledgerService->syncBookingLedger($booking);
-        }
-        
-        $expense->delete();
+        // Ledger sync skipped to prevent timeouts
 
         // Log activity
         \App\Models\ActivityLog::log('deleted', "Deleted expense for car: {$car->make_model}", null, $expenseData);

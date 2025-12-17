@@ -28,6 +28,9 @@ class Car extends Model
         'image',
         'video',
         'color',
+        'rent_price',
+        'rent_to_buy_price',
+        'charge_type',
     ];
 
     protected $casts = [
@@ -37,6 +40,8 @@ class Car extends Model
         'phv' => 'date',
         'road_tax' => 'date',
         'websites' => 'array',
+        'rent_price' => 'decimal:2',
+        'rent_to_buy_price' => 'decimal:2',
     ];
 
     /**

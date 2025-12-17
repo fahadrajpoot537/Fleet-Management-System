@@ -108,24 +108,32 @@
             <div class="tab-content" id="ledgerTabsContent">
                 <!-- Ledger Tab -->
                 <div class="tab-pane fade show active" id="ledger" role="tabpanel" aria-labelledby="ledger-tab">
+                    @php
+                        // Calculate total right off for all bookings of this driver
+                        $totalDriverRightOff = \App\Models\DriverPayment::where('driver_id', $driver->id)->sum('right_off_amount');
+                    @endphp
                     <div class="row mb-3">
                         <div class="col-md-12">
                             <div class="card border-0 shadow-sm" style="background-color: var(--sidebar-hover);">
                                 <div class="card-body">
                                     <div class="row text-center">
-                                        <div class="col-md-4">
+                                        <div class="col-md-3">
                                             <label class="small text-muted d-block mb-1">Current Balance</label>
                                             <div class="fw-bold" style="font-size: 1.5rem; color: {{ $currentBalance >= 0 ? 'var(--success)' : 'var(--danger)' }};">
                                                 Rs. {{ number_format($currentBalance, 2) }}
                                             </div>
                                         </div>
-                                        <div class="col-md-4">
+                                        <div class="col-md-3">
                                             <label class="small text-muted d-block mb-1">Total Debits</label>
                                             <div class="fw-semibold">Rs. {{ number_format($ledgerEntries->sum('debit'), 2) }}</div>
                                         </div>
-                                        <div class="col-md-4">
+                                        <div class="col-md-3">
                                             <label class="small text-muted d-block mb-1">Total Credits</label>
                                             <div class="fw-semibold">Rs. {{ number_format($ledgerEntries->sum('credit'), 2) }}</div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="small text-muted d-block mb-1">Total Right Off</label>
+                                            <div class="fw-semibold text-warning">Rs. {{ number_format($totalDriverRightOff, 2) }}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -138,15 +146,16 @@
                             <thead class="table-light">
                                 <tr>
                                     <th style="width: 8%;">Date</th>
-                                    <th style="width: 20%;">Description</th>
-                                    <th style="width: 12%;">Category</th>
-                                    <th style="width: 10%;">Period</th>
-                                    <th style="width: 10%;" class="text-end">Amount (£)</th>
-                                    <th style="width: 12%;" class="text-end">Security Deposit</th>
-                                    <th style="width: 12%;" class="text-end">Paid Amount</th>
-                                    <th style="width: 12%;" class="text-end">Unpaid Amount</th>
-                                    <th style="width: 12%;" class="text-end">Balance (£)</th>
-                                    <th style="width: 2%;">Actions</th>
+                                    <th style="width: 18%;">Description</th>
+                                    <th style="width: 10%;">Category</th>
+                                    <th style="width: 9%;">Period</th>
+                                    <th style="width: 8%;" class="text-end">Amount (£)</th>
+                                    <th style="width: 8%;" class="text-end">Right Off (£)</th>
+                                    <th style="width: 10%;" class="text-end">Security Deposit</th>
+                                    <th style="width: 9%;" class="text-end">Paid Amount</th>
+                                    <th style="width: 9%;" class="text-end">Unpaid Amount</th>
+                                    <th style="width: 8%;" class="text-end">Balance (£)</th>
+                                    <th style="width: 3%;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -154,9 +163,14 @@
                                     @php
                                         // Get transaction rows for this booking to calculate totals
                                         $bookingRows = [];
+                                        $totalRightOff = 0;
                                         if ($entry->booking) {
                                             $ledgerService = new \App\Services\LedgerService();
                                             $bookingRows = $ledgerService->getTransactionRows($entry->booking);
+                                            
+                                            // Calculate total right_off from all payments for this booking
+                                            $totalRightOff = \App\Models\DriverPayment::where('booking_id', $entry->booking->id)
+                                                ->sum('right_off_amount');
                                         }
                                         $lastRow = !empty($bookingRows) ? end($bookingRows) : null;
                                         $finalSecurityDeposit = $lastRow['security_deposit'] ?? ($entry->booking->security_deposit ?? 0);
@@ -201,6 +215,13 @@
                                             @endif
                                         </td>
                                         <td class="text-end">
+                                            @if($totalRightOff > 0)
+                                                <span class="fw-medium text-warning">£{{ number_format($totalRightOff, 2) }}</span>
+                                            @else
+                                                <span class="text-muted">-</span>
+                                            @endif
+                                        </td>
+                                        <td class="text-end">
                                             <span class="fw-medium">£{{ number_format($finalSecurityDeposit, 2) }}</span>
                                         </td>
                                         <td class="text-end">
@@ -229,7 +250,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="10" class="text-center py-4">
+                                        <td colspan="11" class="text-center py-4">
                                             <i class="bi bi-journal-text" style="font-size: 3rem; color: var(--body-text); opacity: 0.3;"></i>
                                             <p class="text-muted mt-2">No ledger entries found</p>
                                         </td>

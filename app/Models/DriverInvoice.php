@@ -135,6 +135,8 @@ class DriverInvoice extends Model
 
     /**
      * Recalculate and update invoice total based on active penalties
+     * Note: Ledger sync is disabled here to prevent timeout issues.
+     * Ledger can be synced manually from the ledger page if needed.
      */
     public function recalculateTotal(): void
     {
@@ -150,11 +152,12 @@ class DriverInvoice extends Model
         
         $this->save();
 
-        // Sync ledger if booking exists
-        if ($this->booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($this->booking);
-        }
+        // DISABLED: Ledger sync causes timeout issues due to heavy processing
+        // Ledger can be synced manually from ledger page if needed
+        // if ($this->booking) {
+        //     $ledgerService = new \App\Services\LedgerService();
+        //     $ledgerService->syncBookingLedger($this->booking);
+        // }
     }
 
     /**

@@ -102,8 +102,20 @@ class DriverInvoiceController extends Controller
      */
     public function store(Request $request, string $driverId)
     {
-        $driver = Driver::findOrFail($driverId);
-        $activeBooking = $driver->activeBooking;
+        // Handle case where driverId is 0 (for non-driver invoices from modal)
+        // In this case, get driver from request if available
+        if ($driverId == '0' && $request->has('driver_id') && $request->input('driver_id')) {
+            $driverId = $request->input('driver_id');
+        }
+        
+        // For non-driver invoice types, driver is optional
+        $driver = null;
+        $activeBooking = null;
+        
+        if ($driverId && $driverId != '0') {
+            $driver = Driver::find($driverId);
+            $activeBooking = $driver ? $driver->activeBooking : null;
+        }
 
         $validated = $request->validate([
             'invoice_type' => ['required', 'string', 'in:driver,maintenance,insurance_company'],
@@ -239,7 +251,11 @@ class DriverInvoiceController extends Controller
             'notes' => $validated['notes'] ?? null,
             'parent_invoice_id' => $validated['parent_invoice_id'] ?? null,
         ]);
-        $driver->notify(new InvoiceCreatedNotification($invoice));
+        
+        // Send notification only if driver exists
+        if ($driver) {
+            $driver->notify(new InvoiceCreatedNotification($invoice));
+        }
         // Create penalties
         if ($request->has('penalties') && is_array($request->penalties)) {
             foreach ($request->penalties as $penalty) {
@@ -262,11 +278,7 @@ class DriverInvoiceController extends Controller
             ]);
         }
 
-        // Sync consolidated ledger entry
-        if ($booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($booking);
-        }
+        // Ledger sync skipped to prevent timeouts - can be done manually from ledger page
 
         $user = auth()->user();
         $redirectRoute = $user->isAdmin() ? 'admin.drivers.invoices.show' : ($user->isManager() ? 'manager.drivers.invoices.show' : 'employee.drivers.invoices.show');
@@ -406,11 +418,7 @@ class DriverInvoiceController extends Controller
             ]);
         }
 
-        // Sync ledger
-        if ($invoice->booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($invoice->booking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         $user = auth()->user();
         $redirectRoute = $user->isAdmin() ? 'admin.drivers.invoices.show' : ($user->isManager() ? 'manager.drivers.invoices.show' : 'employee.drivers.invoices.show');
@@ -425,15 +433,10 @@ class DriverInvoiceController extends Controller
     public function destroy(string $driverId, string $id)
     {
         $invoice = DriverInvoice::findOrFail($id);
-        $booking = $invoice->booking;
 
         $invoice->delete();
 
-        // Sync ledger
-        if ($booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($booking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         $user = auth()->user();
         // Redirect to ledger page (invoices are shown there)
@@ -522,10 +525,7 @@ class DriverInvoiceController extends Controller
         $invoice = DriverInvoice::findOrFail($id);
         $invoice->update(['status' => 'paid']);
 
-        if ($invoice->booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($invoice->booking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         return redirect()->back()->with('success', 'Right-off applied successfully!');
     }

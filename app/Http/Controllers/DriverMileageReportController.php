@@ -95,9 +95,7 @@ class DriverMileageReportController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        // Sync consolidated ledger entry (will include extra mileage if applicable)
-        $ledgerService = new \App\Services\LedgerService();
-        $ledgerService->syncBookingLedger($booking);
+        // Ledger sync skipped to prevent timeouts
 
         $user = auth()->user();
         $redirectRoute = $user->isAdmin() ? 'admin.drivers.reports.index' : ($user->isManager() ? 'manager.drivers.reports.index' : 'employee.drivers.reports.index');
@@ -152,12 +150,7 @@ class DriverMileageReportController extends Controller
 
         $report->update($validated);
 
-        // Sync consolidated ledger entry (will recalculate extra mileage)
-        $booking = $report->booking;
-        if ($booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($booking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         $user = auth()->user();
         $redirectRoute = $user->isAdmin() ? 'admin.drivers.reports.index' : ($user->isManager() ? 'manager.drivers.reports.index' : 'employee.drivers.reports.index');
@@ -172,15 +165,10 @@ class DriverMileageReportController extends Controller
     public function destroy(string $driverId, string $id)
     {
         $report = DriverMileageReport::findOrFail($id);
-        $booking = $report->booking;
         
         $report->delete();
         
-        // Sync consolidated ledger entry after mileage report deletion
-        if ($booking) {
-            $ledgerService = new \App\Services\LedgerService();
-            $ledgerService->syncBookingLedger($booking);
-        }
+        // Ledger sync skipped to prevent timeouts
 
         $user = auth()->user();
         $redirectRoute = $user->isAdmin() ? 'admin.drivers.reports.index' : ($user->isManager() ? 'manager.drivers.reports.index' : 'employee.drivers.reports.index');

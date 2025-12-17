@@ -209,14 +209,15 @@
             <thead>
                 <tr>
                     <th style="width: 8%;">Date</th>
-                    <th style="width: 20%;">Description</th>
-                    <th style="width: 12%;">Category</th>
-                    <th style="width: 10%;">Period</th>
-                    <th style="width: 10%;" class="text-end">Amount (£)</th>
-                    <th style="width: 12%;" class="text-end">Security Deposit</th>
-                    <th style="width: 12%;" class="text-end">Paid Amount</th>
-                    <th style="width: 12%;" class="text-end">Unpaid Amount</th>
-                    <th style="width: 12%;" class="text-end">Balance (£)</th>
+                    <th style="width: 18%;">Description</th>
+                    <th style="width: 10%;">Category</th>
+                    <th style="width: 9%;">Period</th>
+                    <th style="width: 9%;" class="text-end">Amount (£)</th>
+                    <th style="width: 9%;" class="text-end">Right Off (£)</th>
+                    <th style="width: 10%;" class="text-end">Security Deposit</th>
+                    <th style="width: 9%;" class="text-end">Paid Amount</th>
+                    <th style="width: 9%;" class="text-end">Unpaid Amount</th>
+                    <th style="width: 9%;" class="text-end">Balance (£)</th>
                 </tr>
             </thead>
             <tbody>
@@ -299,6 +300,13 @@
                             @endif
                         </td>
                         <td class="text-end">
+                            @if(isset($row['right_off_amount']) && $row['right_off_amount'] > 0)
+                                <span style="color: #e67e22; font-weight: 600;" title="{{ $row['right_off_reason'] ?? 'Written off' }}">£{{ number_format($row['right_off_amount'], 2) }}</span>
+                            @else
+                                <span style="color: #999;">-</span>
+                            @endif
+                        </td>
+                        <td class="text-end">
                             <span style="font-weight: 600;">£{{ number_format($row['security_deposit'], 2) }}</span>
                         </td>
                         <td class="text-end">
@@ -325,7 +333,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" style="text-align: center; padding: 20px; color: #999;">
+                        <td colspan="10" style="text-align: center; padding: 20px; color: #999;">
                             No transactions found
                         </td>
                     </tr>
