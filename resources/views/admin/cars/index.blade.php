@@ -178,14 +178,12 @@
                                             @php
                                                 $motExpiring = $car->mot->isBetween(now(), now()->addMonth());
                                             @endphp
-                                            <small class="{{ $motExpiring ? 'text-warning fw-bold' : 'text-muted' }}">
-                                                {{ $car->mot->format('M d, Y') }}
-                                                @if($motExpiring)
-                                                    <i class="bi bi-exclamation-triangle-fill" title="Expiring within 1 month"></i>
-                                                @endif
+                                            <small class="{{ $motExpiring ? 'text-warning fw-bold' : 'text-muted' }}" title="{{ $car->mot->format('M d, Y') }}">
+                                                {{ $car->mot->format('d/m/y') }}
+                                                @if($motExpiring)<i class="bi bi-exclamation-triangle-fill"></i>@endif
                                             </small>
                                         @else
-                                            <small class="text-muted">N/A</small>
+                                            <small class="text-muted">-</small>
                                         @endif
                                     </td>
                                     <td>
@@ -193,14 +191,12 @@
                                             @php
                                                 $phvExpiring = $car->phv->isBetween(now(), now()->addMonth());
                                             @endphp
-                                            <small class="{{ $phvExpiring ? 'text-warning fw-bold' : 'text-muted' }}">
-                                                {{ $car->phv->format('M d, Y') }}
-                                                @if($phvExpiring)
-                                                    <i class="bi bi-exclamation-triangle-fill" title="Expiring within 1 month"></i>
-                                                @endif
+                                            <small class="{{ $phvExpiring ? 'text-warning fw-bold' : 'text-muted' }}" title="{{ $car->phv->format('M d, Y') }}">
+                                                {{ $car->phv->format('d/m/y') }}
+                                                @if($phvExpiring)<i class="bi bi-exclamation-triangle-fill"></i>@endif
                                             </small>
                                         @else
-                                            <small class="text-muted">N/A</small>
+                                            <small class="text-muted">-</small>
                                         @endif
                                     </td>
                                     <td>
@@ -208,14 +204,12 @@
                                             @php
                                                 $roadTaxExpiring = $car->road_tax->isBetween(now(), now()->addMonth());
                                             @endphp
-                                            <small class="{{ $roadTaxExpiring ? 'text-warning fw-bold' : 'text-muted' }}">
-                                                {{ $car->road_tax->format('M d, Y') }}
-                                                @if($roadTaxExpiring)
-                                                    <i class="bi bi-exclamation-triangle-fill" title="Expiring within 1 month"></i>
-                                                @endif
+                                            <small class="{{ $roadTaxExpiring ? 'text-warning fw-bold' : 'text-muted' }}" title="{{ $car->road_tax->format('M d, Y') }}">
+                                                {{ $car->road_tax->format('d/m/y') }}
+                                                @if($roadTaxExpiring)<i class="bi bi-exclamation-triangle-fill"></i>@endif
                                             </small>
                                         @else
-                                            <small class="text-muted">N/A</small>
+                                            <small class="text-muted">-</small>
                                         @endif
                                     </td>
                                     @if(request('status') === 'repair')
@@ -232,7 +226,7 @@
                                     @endif
                                     <td>
                                         <select class="form-select form-select-sm status-dropdown" data-car-id="{{ $car->id }}"
-                                            style="min-width: 160px;">
+                                            style="min-width: 95px; font-size: 0.7rem;">
                                             <option value="available" {{ $car->status == 'available' ? 'selected' : '' }}>
                                                 Available</option>
                                             <option value="rented" {{ $car->status == 'rented' ? 'selected' : '' }}>Rented

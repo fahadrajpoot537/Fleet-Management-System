@@ -71,11 +71,11 @@
                             <th>Booking #</th>
                             <th>Car</th>
                             <th>Driver</th>
-                            <th>Assigned Mileage</th>
-                            <th>Charge Type</th>
-                            <th>Charge Amount</th>
-                            <th>Security Deposit</th>
-                            <th>Start Date</th>
+                            <th>Mileage</th>
+                            <th>Charge</th>
+                            <th>Amount</th>
+                            <th>Deposit</th>
+                            <th>Start</th>
                             <th>Status</th>
                             <th>Actions</th>
                         </tr>
@@ -105,21 +105,19 @@
                                     <small class="text-muted">{{ $booking->driver->phone }}</small>
                                 </td>
                                 <td>
-                                    <small>{{ number_format($booking->assigned_mileage) }} km</small>
+                                    <small>{{ number_format($booking->assigned_mileage) }}</small>
                                 </td>
                                 <td>
                                     <span class="badge bg-info">{{ ucfirst($booking->charge_type) }}</span>
                                 </td>
                                 <td>
-                                    <small>Rs. {{ number_format($booking->charge_amount ?? 0, 2) }}</small>
-                                    <br>
-                                    <small class="text-muted">per {{ $booking->charge_type }}</small>
+                                    <small>£{{ number_format($booking->charge_amount ?? 0, 0) }}</small>
                                 </td>
                                 <td>
-                                    <small>Rs. {{ number_format($booking->security_deposit, 2) }}</small>
+                                    <small>£{{ number_format($booking->security_deposit, 0) }}</small>
                                 </td>
                                 <td>
-                                    <small>{{ $booking->start_date->format('M d, Y') }}</small>
+                                    <small title="{{ $booking->start_date->format('M d, Y') }}">{{ $booking->start_date->format('d/m/y') }}</small>
                                 </td>
                                 <td>
                                     @if($booking->status == 'active')

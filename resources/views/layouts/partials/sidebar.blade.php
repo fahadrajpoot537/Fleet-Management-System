@@ -72,16 +72,6 @@
                     <span>Bookings</span>
                 </a>
             </li>
-            <li class="sidebar-menu-item">
-                <a href="{{ auth()->user()->isAdmin() ? secure_route('admin.driver-weekly-reports.index') : (auth()->user()->isManager() ? secure_route('manager.driver-weekly-reports.index') : secure_route('employee.driver-weekly-reports.index')) }}" 
-                   class="sidebar-menu-link {{ is_route_active(['admin.driver-weekly-reports.*', 'manager.driver-weekly-reports.*', 'employee.driver-weekly-reports.*']) ? 'active' : '' }}">
-                    <div class="menu-icon">
-                        <i class="bi bi-file-earmark-bar-graph"></i>
-                    </div>
-                    <span>Weekly Reports</span>
-                </a>
-            </li>
-            
             @if(hasPermission('manage-roles'))
             <li class="sidebar-menu-item">
                 <a href="{{ secure_route('admin.roles.index') }}" 

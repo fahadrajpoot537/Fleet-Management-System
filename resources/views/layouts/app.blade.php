@@ -809,6 +809,182 @@
             border-color: var(--card-border) !important;
         }
 
+        /* =============================================
+           TABLE STYLES - No Horizontal Scroll
+           ============================================= */
+        
+        /* Remove horizontal scroll from table-responsive */
+        .table-responsive {
+            overflow-x: visible !important;
+            overflow-y: visible !important;
+        }
+
+        /* Base Table Styles */
+        .table {
+            width: 100% !important;
+            table-layout: auto;
+            font-size: 0.8rem;
+            margin-bottom: 0;
+        }
+
+        .table th {
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 0.65rem 0.5rem !important;
+            white-space: nowrap;
+            background: var(--body-bg);
+            border-bottom: 2px solid var(--card-border) !important;
+            color: #64748b !important;
+        }
+
+        .table td {
+            padding: 0.6rem 0.5rem !important;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--card-border) !important;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Text truncation for long content */
+        .table td .text-truncate,
+        .table td a:not(.btn) {
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Compact badges in tables */
+        .table .badge {
+            font-size: 0.65rem;
+            padding: 0.25rem 0.5rem;
+            font-weight: 500;
+        }
+
+        /* Compact buttons in tables */
+        .table .btn {
+            padding: 0.25rem 0.5rem !important;
+            font-size: 0.7rem !important;
+        }
+
+        .table .btn i {
+            font-size: 0.75rem;
+        }
+
+        .table .btn-group {
+            display: flex;
+            gap: 0.25rem;
+            flex-wrap: nowrap;
+        }
+
+        /* Action column - keep buttons together */
+        .table td:last-child {
+            white-space: nowrap;
+        }
+
+        /* Compact dropdowns in tables */
+        .table .form-select {
+            font-size: 0.7rem !important;
+            padding: 0.25rem 1.5rem 0.25rem 0.5rem !important;
+            min-width: auto !important;
+            width: auto !important;
+            max-width: 110px;
+        }
+
+        /* Date columns - shorter format hint */
+        .table .text-muted small,
+        .table small.text-muted {
+            font-size: 0.7rem;
+        }
+
+        /* Image columns compact */
+        .table img {
+            width: 40px !important;
+            height: 40px !important;
+        }
+
+        /* Limit text in cells */
+        .table td a:not(.btn) {
+            max-width: 140px;
+            display: inline-block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        /* Hover effect */
+        .table tbody tr {
+            transition: background-color 0.15s ease;
+        }
+
+        .table tbody tr:hover {
+            background-color: var(--sidebar-hover) !important;
+        }
+
+        /* Striped rows */
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        [data-theme="dark"] .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Small screen adjustments */
+        @media (max-width: 1400px) {
+            .table {
+                font-size: 0.75rem;
+            }
+            .table th {
+                font-size: 0.65rem;
+                padding: 0.5rem 0.4rem !important;
+            }
+            .table td {
+                padding: 0.5rem 0.4rem !important;
+                max-width: 150px;
+            }
+            .table .badge {
+                font-size: 0.6rem;
+                padding: 0.2rem 0.4rem;
+            }
+            .table .btn {
+                padding: 0.2rem 0.4rem !important;
+                font-size: 0.65rem !important;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .table {
+                font-size: 0.7rem;
+            }
+            .table td {
+                max-width: 120px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            /* Allow scroll only on very small screens */
+            .table-responsive {
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
+        /* DataTables specific - prevent scroll */
+        .dataTables_wrapper {
+            overflow: visible !important;
+        }
+
+        .dataTables_scroll,
+        .dataTables_scrollBody {
+            overflow: visible !important;
+        }
+
         /* DataTables Custom Styling */
         .dataTables_wrapper {
             font-size: 0.875rem;

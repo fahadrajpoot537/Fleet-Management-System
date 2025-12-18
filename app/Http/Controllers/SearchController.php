@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Car;
 use App\Models\Driver;
 use App\Models\Booking;
-use App\Models\Invoice;
+use App\Models\DriverInvoice;
 use App\Models\User;
 use App\Models\DriverLedger;
 use Illuminate\Http\Request;
@@ -91,7 +91,7 @@ class SearchController extends Controller
         }
 
         // Search Invoices
-        $invoices = Invoice::where('invoice_number', 'like', "%{$query}%")
+        $invoices = DriverInvoice::where('invoice_number', 'like', "%{$query}%")
             ->orWhereHas('driver', function($q) use ($query) {
                 $q->where('name', 'like', "%{$query}%");
             })

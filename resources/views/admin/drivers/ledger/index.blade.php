@@ -173,21 +173,21 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive">
-                        <table id="ledgerEntriesTable" class="table table-bordered table-hover" style="font-size: 0.9rem;">
+                    <div class="table-responsive" style="overflow-x: auto;">
+                        <table id="ledgerEntriesTable" class="table table-bordered table-hover" style="font-size: 0.75rem; white-space: nowrap;">
                             <thead class="table-light">
                                 <tr>
-                                    <th style="width: 8%;">Date</th>
-                                    <th style="width: 18%;">Description</th>
-                                    <th style="width: 10%;">Category</th>
-                                    <th style="width: 9%;">Period</th>
-                                    <th style="width: 8%;" class="text-end">Amount (£)</th>
-                                    <th style="width: 8%;" class="text-end">Right Off (£)</th>
-                                    <th style="width: 10%;" class="text-end">Security Deposit</th>
-                                    <th style="width: 9%;" class="text-end">Paid Amount</th>
-                                    <th style="width: 9%;" class="text-end">Unpaid Amount</th>
-                                    <th style="width: 8%;" class="text-end">Balance (£)</th>
-                                    <th style="width: 3%;">Actions</th>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Period</th>
+                                    <th class="text-end">Amount</th>
+                                    <th class="text-end">Right Off</th>
+                                    <th class="text-end">Deposit</th>
+                                    <th class="text-end">Paid</th>
+                                    <th class="text-end">Unpaid</th>
+                                    <th class="text-end">Balance</th>
+                                    <th>Act</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -210,74 +210,50 @@
                                         $finalUnpaidAmount = $lastRow['unpaid_amount'] ?? 0;
                                     @endphp
                                     <tr data-entry-date="{{ $entry->created_at->format('Y-m-d') }}" data-category="{{ strtolower($entry->category ?? '') }}">
-                                        <td>{{ $entry->created_at->format('d-m-Y') }}</td>
-                                        <td>
-                                            <div class="fw-medium">{{ $entry->description }}</div>
+                                        <td title="{{ $entry->created_at->format('M d, Y') }}">{{ $entry->created_at->format('d/m/y') }}</td>
+                                        <td style="max-width: 200px; white-space: normal;">
+                                            <div class="fw-medium" style="font-size: 0.75rem;">{{ Str::limit($entry->description, 40) }}</div>
                                             @if($entry->booking && $entry->booking->car)
-                                                <small class="text-muted d-block mt-1"><i class="bi bi-car-front"></i> {{ $entry->booking->car->make_model }} - {{ $entry->booking->car->registration_number }}</small>
-                                            @endif
-                                            @if($entry->booking)
-                                                <small class="text-info d-block mt-1"><i class="bi bi-calendar"></i> Booking: {{ $entry->booking->booking_number }}</small>
+                                                <small class="text-muted" style="font-size: 0.65rem;">{{ $entry->booking->car->registration_number }}</small>
                                             @endif
                                         </td>
-                                        <td>
-                                            <span class="badge bg-primary">Consolidated Ledger</span>
-                                        </td>
+                                        <td><span class="badge bg-primary" style="font-size: 0.6rem;">Ledger</span></td>
                                         <td>
                                             @if($entry->period_type)
-                                                <span class="badge bg-info">{{ ucfirst($entry->period_type) }}</span>
-                                                <br><small class="text-muted">
-                                                    @if($entry->period_start_date && $entry->period_end_date)
-                                                        {{ $entry->period_start_date->format('d-m-Y') }} to {{ $entry->period_end_date->format('d-m-Y') }}
-                                                    @else
-                                                        N/A
-                                                    @endif
-                                                </small>
+                                                <span class="badge bg-info" style="font-size: 0.6rem;">{{ ucfirst(substr($entry->period_type, 0, 1)) }}</span>
                                             @else
-                                                <span class="text-muted">-</span>
+                                                -
                                             @endif
                                         </td>
                                         <td class="text-end">
                                             @if($entry->debit > 0)
-                                                <span class="text-danger fw-semibold">£{{ number_format($entry->debit, 2) }}</span>
+                                                <span class="text-danger">£{{ number_format($entry->debit, 0) }}</span>
                                             @elseif($entry->credit > 0)
-                                                <span class="text-success fw-semibold">-£{{ number_format($entry->credit, 2) }}</span>
+                                                <span class="text-success">-£{{ number_format($entry->credit, 0) }}</span>
                                             @else
-                                                <span class="text-muted">-</span>
+                                                -
                                             @endif
                                         </td>
                                         <td class="text-end">
                                             @if($totalRightOff > 0)
-                                                <span class="fw-medium text-warning">£{{ number_format($totalRightOff, 2) }}</span>
+                                                <span class="text-warning">£{{ number_format($totalRightOff, 0) }}</span>
                                             @else
-                                                <span class="text-muted">-</span>
+                                                -
                                             @endif
                                         </td>
-                                        <td class="text-end">
-                                            <span class="fw-medium">£{{ number_format($finalSecurityDeposit, 2) }}</span>
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="fw-medium text-success">£{{ number_format($finalPaidAmount, 2) }}</span>
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="fw-medium text-danger">£{{ number_format($finalUnpaidAmount, 2) }}</span>
-                                        </td>
+                                        <td class="text-end">£{{ number_format($finalSecurityDeposit, 0) }}</td>
+                                        <td class="text-end"><span class="text-success">£{{ number_format($finalPaidAmount, 0) }}</span></td>
+                                        <td class="text-end"><span class="text-danger">£{{ number_format($finalUnpaidAmount, 0) }}</span></td>
                                         <td class="text-end">
                                             <span class="fw-bold" style="color: {{ $entry->balance >= 0 ? '#28a745' : '#dc3545' }};">
-                                                £{{ number_format($entry->balance, 2) }}
+                                                £{{ number_format($entry->balance, 0) }}
                                             </span>
                                         </td>
                                         <td>
-                                            <div class="btn-group btn-group-sm">
-                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.show', [$driver->id, $entry->id]) : (auth()->user()->isManager() ? route('manager.drivers.ledger.show', [$driver->id, $entry->id]) : route('employee.drivers.ledger.show', [$driver->id, $entry->id])) }}" 
-                                                   class="btn btn-outline-primary btn-sm" title="View">
-                                                    <i class="bi bi-eye"></i>
-                                                </a>
-                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.print', [$driver->id, $entry->id]) : (auth()->user()->isManager() ? route('manager.drivers.ledger.print', [$driver->id, $entry->id]) : route('employee.drivers.ledger.print', [$driver->id, $entry->id])) }}" 
-                                                   class="btn btn-outline-info btn-sm" target="_blank" title="Print">
-                                                    <i class="bi bi-printer"></i>
-                                                </a>
-                                            </div>
+                                            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.ledger.show', [$driver->id, $entry->id]) : (auth()->user()->isManager() ? route('manager.drivers.ledger.show', [$driver->id, $entry->id]) : route('employee.drivers.ledger.show', [$driver->id, $entry->id])) }}" 
+                                               class="btn btn-outline-primary btn-sm" title="View" style="padding: 0.15rem 0.35rem;">
+                                                <i class="bi bi-eye" style="font-size: 0.7rem;"></i>
+                                            </a>
                                         </td>
                                     </tr>
                                 @empty
@@ -325,19 +301,18 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive">
-                        <table id="invoicesTable" class="table table-hover">
+                    <div class="table-responsive" style="overflow-x: auto;">
+                        <table id="invoicesTable" class="table table-hover" style="font-size: 0.75rem;">
                             <thead>
                                 <tr>
                                     <th>Invoice #</th>
                                     <th>Date</th>
                                     <th>Period</th>
-                                    <th>Period Dates</th>
-                                    <th class="text-end">Debit (Invoice Total)</th>
-                                    <th class="text-end">Credit (Paid)</th>
+                                    <th class="text-end">Debit</th>
+                                    <th class="text-end">Credit</th>
                                     <th class="text-end">Balance</th>
                                     <th>Status</th>
-                                    <th>Due Date</th>
+                                    <th>Due</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
@@ -347,85 +322,53 @@
                                     <tr data-status="{{ $invoice->status }}" data-invoice-date="{{ $invoice->invoice_date->format('Y-m-d') }}">
                                         <td>
                                             <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.show', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.show', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.show', [$driver->id, $invoice->id])) }}" 
-                                               class="text-decoration-none fw-medium">
+                                               class="text-decoration-none fw-medium" style="font-size: 0.75rem;">
                                                 {{ $invoice->invoice_number }}
                                             </a>
                                         </td>
-                                        <td>{{ $invoice->invoice_date->format('M d, Y') }}</td>
+                                        <td title="{{ $invoice->invoice_date->format('M d, Y') }}">{{ $invoice->invoice_date->format('d/m/y') }}</td>
                                         <td>
                                             @if($invoice->period_type)
-                                                <span class="badge bg-info">{{ ucfirst($invoice->period_type) }}</span>
+                                                <span class="badge bg-info" style="font-size: 0.6rem;">{{ ucfirst(substr($invoice->period_type, 0, 1)) }}</span>
                                             @else
-                                                <span class="text-muted">-</span>
+                                                -
                                             @endif
                                         </td>
-                                        <td>
-                                            <small>
-                                                @if($invoice->period_start_date && $invoice->period_end_date)
-                                                    {{ $invoice->period_start_date->format('M d') }} - {{ $invoice->period_end_date->format('M d, Y') }}
-                                                @else
-                                                    N/A
-                                                @endif
-                                            </small>
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="text-danger fw-semibold">Rs. {{ number_format($item['debit'], 2) }}</span>
-                                        </td>
-                                        <td class="text-end">
-                                            <span class="text-success fw-semibold">Rs. {{ number_format($item['credit'], 2) }}</span>
-                                        </td>
+                                        <td class="text-end"><span class="text-danger">£{{ number_format($item['debit'], 0) }}</span></td>
+                                        <td class="text-end"><span class="text-success">£{{ number_format($item['credit'], 0) }}</span></td>
                                         <td class="text-end">
                                             <span class="fw-bold" style="color: {{ $item['balance'] >= 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
-                                                Rs. {{ number_format($item['balance'], 2) }}
+                                                £{{ number_format($item['balance'], 0) }}
                                             </span>
                                         </td>
                                         <td>
                                             <select class="form-select form-select-sm ledger-invoice-status-dropdown" 
                                                     data-driver-id="{{ $driver->id }}" 
                                                     data-invoice-id="{{ $invoice->id }}" 
-                                                    style="min-width: 140px;">
+                                                    style="min-width: 80px; font-size: 0.65rem; padding: 0.2rem 0.4rem;">
                                                 <option value="draft" {{ $invoice->status == 'draft' ? 'selected' : '' }}>Draft</option>
                                                 <option value="sent" {{ $invoice->status == 'sent' ? 'selected' : '' }}>Sent</option>
                                                 <option value="paid" {{ $invoice->status == 'paid' ? 'selected' : '' }}>Paid</option>
                                                 <option value="overdue" {{ $invoice->status == 'overdue' ? 'selected' : '' }}>Overdue</option>
                                             </select>
                                         </td>
-                                        <td>
-                                            <small>{{ $invoice->due_date->format('M d, Y') }}</small>
-                                            @if($invoice->paid_date)
-                                                <br><small class="text-success">Paid: {{ $invoice->paid_date->format('M d, Y') }}</small>
-                                            @endif
-                                        </td>
+                                        <td title="{{ $invoice->due_date->format('M d, Y') }}">{{ $invoice->due_date->format('d/m/y') }}</td>
                                         <td>
                                             <div class="btn-group btn-group-sm">
-                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.print', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.print', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.print', [$driver->id, $invoice->id])) }}" 
-                                                   class="btn btn-outline-info" target="_blank" title="Print">
-                                                    <i class="bi bi-printer"></i>
-                                                </a>
                                                 <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.show', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.show', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.show', [$driver->id, $invoice->id])) }}" 
-                                                   class="btn btn-outline-info" title="View">
-                                                    <i class="bi bi-eye"></i>
+                                                   class="btn btn-outline-info" title="View" style="padding: 0.15rem 0.35rem;">
+                                                    <i class="bi bi-eye" style="font-size: 0.7rem;"></i>
                                                 </a>
                                                 <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.edit', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.edit', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.edit', [$driver->id, $invoice->id])) }}" 
-                                                   class="btn btn-outline-primary" title="Edit">
-                                                    <i class="bi bi-pencil"></i>
+                                                   class="btn btn-outline-primary" title="Edit" style="padding: 0.15rem 0.35rem;">
+                                                    <i class="bi bi-pencil" style="font-size: 0.7rem;"></i>
                                                 </a>
-                                                <form action="{{ auth()->user()->isAdmin() ? route('admin.drivers.invoices.destroy', [$driver->id, $invoice->id]) : (auth()->user()->isManager() ? route('manager.drivers.invoices.destroy', [$driver->id, $invoice->id]) : route('employee.drivers.invoices.destroy', [$driver->id, $invoice->id])) }}" 
-                                                      method="POST" 
-                                                      class="d-inline"
-                                                      onsubmit="return confirm('Are you sure you want to delete this invoice?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-outline-danger">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
                                             </div>
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="10" class="text-center py-4">
+                                        <td colspan="9" class="text-center py-4">
                                             <i class="bi bi-file-earmark-text" style="font-size: 3rem; color: var(--body-text); opacity: 0.3;"></i>
                                             <p class="text-muted mt-2">No invoices found</p>
                                         </td>
@@ -434,11 +377,11 @@
                             </tbody>
                             <tfoot>
                                 <tr class="fw-bold" style="background-color: var(--sidebar-hover);">
-                                    <td colspan="4" class="text-end">Totals:</td>
-                                    <td class="text-end text-danger">Rs. {{ number_format($totalInvoiceDebits ?? 0, 2) }}</td>
-                                    <td class="text-end text-success">Rs. {{ number_format($totalInvoiceCredits ?? 0, 2) }}</td>
+                                    <td colspan="3" class="text-end">Totals:</td>
+                                    <td class="text-end text-danger">£{{ number_format($totalInvoiceDebits ?? 0, 0) }}</td>
+                                    <td class="text-end text-success">£{{ number_format($totalInvoiceCredits ?? 0, 0) }}</td>
                                     <td class="text-end" style="color: {{ ($invoiceBasedBalance ?? 0) >= 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
-                                        Rs. {{ number_format($invoiceBasedBalance ?? 0, 2) }}
+                                        £{{ number_format($invoiceBasedBalance ?? 0, 0) }}
                                     </td>
                                     <td colspan="3"></td>
                                 </tr>
@@ -571,7 +514,7 @@ $(document).ready(function() {
         lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
         order: [[1, 'desc']], // Sort by Date
         columnDefs: [
-            { orderable: false, targets: [9] }, // Disable sorting on Actions
+            { orderable: false, targets: [8] }, // Disable sorting on Actions
             { targets: '_all', className: 'text-nowrap' } // Single line for all columns
         ],
         language: {
