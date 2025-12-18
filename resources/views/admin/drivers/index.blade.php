@@ -62,15 +62,15 @@
                 <table id="driversTable" class="table table-hover">
                     <thead>
                         <tr>
-                            <th>Documents</th>
+                            <th>Docs</th>
                             <th>Name</th>
                             <th>Phone</th>
                             <th>Email</th>
-                            <th>Insurance Number</th>
-                            <th>Total Invoice</th>
-                            <th>Paid Balance</th>
-                            <th>Remaining Balance</th>
-                            <th>Total Penalty</th>
+                            <th>Insurance #</th>
+                            <th>Invoice</th>
+                            <th>Paid</th>
+                            <th>Due</th>
+                            <th>Penalty</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -113,36 +113,30 @@
                                     @php
                                         $totalInvoice = $driver->getAllInvoicesTotal();
                                     @endphp
-                                    <span class="fw-medium">
-                                        Rs. {{ number_format($totalInvoice, 2) }}
-                                    </span>
+                                    <small class="fw-medium">£{{ number_format($totalInvoice, 0) }}</small>
                                 </td>
                                 <td class="text-end">
                                     @php
                                         $paidBalance = $driver->getTotalPaidAmount();
                                     @endphp
-                                    <span class="fw-medium text-success">
-                                        Rs. {{ number_format($paidBalance, 2) }}
-                                    </span>
+                                    <small class="fw-medium text-success">£{{ number_format($paidBalance, 0) }}</small>
                                 </td>
                                 <td class="text-end">
                                     @php
                                         $remainingBalance = $driver->getRemainingBalance();
                                     @endphp
-                                    <span class="fw-medium" style="color: {{ $remainingBalance > 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
-                                        Rs. {{ number_format($remainingBalance, 2) }}
-                                    </span>
+                                    <small class="fw-medium" style="color: {{ $remainingBalance > 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
+                                        £{{ number_format($remainingBalance, 0) }}
+                                    </small>
                                 </td>
                                 <td class="text-end">
                                     @php
                                         $totalPenalty = $driver->getTotalPenaltyAmount();
                                     @endphp
                                     @if($totalPenalty > 0)
-                                        <span class="fw-medium text-danger">
-                                            Rs. {{ number_format($totalPenalty, 2) }}
-                                        </span>
+                                        <small class="fw-medium text-danger">£{{ number_format($totalPenalty, 0) }}</small>
                                     @else
-                                        <span class="text-muted">Rs. 0.00</span>
+                                        <small class="text-muted">-</small>
                                     @endif
                                 </td>
                                 <td>

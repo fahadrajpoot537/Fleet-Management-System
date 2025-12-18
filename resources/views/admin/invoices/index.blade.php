@@ -179,27 +179,25 @@
                                         @endif
                                     </td>
                                     <td>
-                                        {{ $invoice->invoice_date ? $invoice->invoice_date->format('M d, Y') : '-' }}
+                                        <small title="{{ $invoice->invoice_date ? $invoice->invoice_date->format('M d, Y') : '-' }}">{{ $invoice->invoice_date ? $invoice->invoice_date->format('d/m/y') : '-' }}</small>
                                     </td>
                                     <td>
                                         @if($invoice->due_date)
                                             @if($invoice->status != 'paid' && $invoice->due_date < now())
-                                                <span class="text-danger">{{ $invoice->due_date->format('M d, Y') }}</span>
-                                                <br>
-                                                <small class="text-danger">(Overdue)</small>
+                                                <small class="text-danger" title="{{ $invoice->due_date->format('M d, Y') }}">{{ $invoice->due_date->format('d/m/y') }} <i class="bi bi-exclamation-circle"></i></small>
                                             @else
-                                                {{ $invoice->due_date->format('M d, Y') }}
+                                                <small title="{{ $invoice->due_date->format('M d, Y') }}">{{ $invoice->due_date->format('d/m/y') }}</small>
                                             @endif
                                         @else
-                                            <span class="text-muted">-</span>
+                                            <small class="text-muted">-</small>
                                         @endif
                                     </td>
                                     <td class="text-end">
-                                        <span class="fw-bold">£ {{ number_format($invoice->total_amount, 2) }}</span>
+                                        <small class="fw-bold">£{{ number_format($invoice->total_amount, 0) }}</small>
                                     </td>
                                         <td>
                                         <select class="form-select form-select-sm invoice-status-dropdown"
-                                            data-invoice-id="{{ $invoice->id }}" data-driver-id="{{ $invoice->driver_id }}" style="max-width: 130px;">
+                                            data-invoice-id="{{ $invoice->id }}" data-driver-id="{{ $invoice->driver_id }}" style="max-width: 100px; font-size: 0.7rem;">
                                             <option value="draft" {{ $invoice->status == 'draft' ? 'selected' : '' }}>Draft
                                             </option>
                                             <option value="sent" {{ $invoice->status == 'sent' ? 'selected' : '' }}>Sent</option>
