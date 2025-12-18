@@ -138,6 +138,38 @@
                                     </div>
                                 </div>
                             </div>
+                    </div>
+                </div>
+
+                    <!-- Filter Section -->
+                    <div class="row mb-3" id="ledgerFilterSection">
+                        <div class="col-12">
+                            <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                                <div class="d-flex align-items-center">
+                                    <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                                    <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                                </div>
+                                <select class="form-select form-select-sm" id="categoryFilterLedger" style="width: auto; min-width: 160px;">
+                                    <option value="">All Categories</option>
+                                    <option value="security_deposit">Security Deposit</option>
+                                    <option value="weekly_rent">Weekly Rent</option>
+                                    <option value="payment">Payment</option>
+                                    <option value="repairs_maintenance">Repairs & Maintenance</option>
+                                    <option value="extra_mileage">Extra Mileage</option>
+                                    <option value="late_payment_penalty">Late Payment Penalty</option>
+                                    <option value="pcn_charges">PCN Charges</option>
+                                </select>
+                                <select class="form-select form-select-sm" id="dateFilterLedger" style="width: auto; min-width: 130px;">
+                                    <option value="">All Dates</option>
+                                    <option value="today">Today</option>
+                                    <option value="week">Last 7 Days</option>
+                                    <option value="month">Last 30 Days</option>
+                                    <option value="year">Last Year</option>
+                                </select>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersLedger">
+                                    <i class="bi bi-x-circle me-1"></i>Clear
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -421,111 +453,81 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
-    // Custom filter functions for category and date
-    var categoryFilter = '';
-    var dateRangeFilter = '';
-    
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex) {
-            if (settings.nTable.id !== 'ledgerEntriesTable') {
-                return true;
-            }
-            
-            var row = $('#ledgerEntriesTable').DataTable().row(dataIndex).node();
-            var category = $(row).find('td:eq(2)').text().trim();
-            var entryDate = $(row).find('td:eq(0)').text().trim();
-            
-            // Category filter
-            if (categoryFilter !== '' && categoryFilter !== 'all') {
-                if (!category.toLowerCase().includes(categoryFilter.toLowerCase())) {
-                    return false;
-                }
-            }
-            
-            // Date range filter
-            if (dateRangeFilter !== '' && dateRangeFilter !== 'all' && entryDate) {
-                // Parse DD-MM-YYYY format
-                var dateParts = entryDate.split('-');
-                if (dateParts.length === 3) {
-                    var rowDate = new Date(dateParts[2], dateParts[1] - 1, dateParts[0]);
-                    var today = new Date();
-                    today.setHours(0, 0, 0, 0);
-                    rowDate.setHours(0, 0, 0, 0);
-                    var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
-                    
-                    if (dateRangeFilter === 'today' && daysDiff !== 0) return false;
-                    if (dateRangeFilter === 'week' && daysDiff > 7) return false;
-                    if (dateRangeFilter === 'month' && daysDiff > 30) return false;
-                    if (dateRangeFilter === 'year' && daysDiff > 365) return false;
-                }
-            }
-            
-            return true;
-        }
-    );
+// Global filter variables for ledger
+var ledgerCategoryFilter = '';
+var ledgerDateFilter = '';
 
-    // Initialize DataTable
+$.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (settings.nTable.id !== 'ledgerEntriesTable') return true;
+    
+    var $row = $(settings.aoData[dataIndex].nTr);
+    var category = $row.find('td:eq(2)').text().trim();
+    var entryDate = $row.attr('data-entry-date') || '';
+    
+    // Category filter
+    if (ledgerCategoryFilter) {
+        if (!category.toLowerCase().includes(ledgerCategoryFilter.toLowerCase().replace('_', ' '))) {
+            return false;
+        }
+    }
+    
+    // Date filter
+    if (ledgerDateFilter && entryDate) {
+        var rowDate = new Date(entryDate);
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+        
+        if (ledgerDateFilter === 'today' && daysDiff !== 0) return false;
+        if (ledgerDateFilter === 'week' && daysDiff > 7) return false;
+        if (ledgerDateFilter === 'month' && daysDiff > 30) return false;
+        if (ledgerDateFilter === 'year' && daysDiff > 365) return false;
+    }
+    
+    return true;
+});
+
+$(document).ready(function() {
     var table = $('#ledgerEntriesTable').DataTable({
         pageLength: 25,
         lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
-        order: [[0, 'asc']], // Sort by Date (oldest first)
+        order: [[0, 'asc']],
         columnDefs: [
-            { orderable: false, targets: [9] }, // Disable sorting on Actions
-            { type: 'date', targets: [0] }, // Date column
+            { orderable: false, targets: [10] },
+            { type: 'date', targets: [0] },
             { targets: '_all', className: 'align-middle' }
         ],
         language: {
             search: "",
             searchPlaceholder: "Search ledger entries...",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ entries",
-            infoEmpty: "No entries found",
-            infoFiltered: "(filtered from _MAX_ total entries)",
+            lengthMenu: "Show _MENU_",
+            emptyTable: "No ledger entries found.",
             paginate: {
                 first: "<i class='bi bi-chevron-double-left'></i>",
                 last: "<i class='bi bi-chevron-double-right'></i>",
                 next: "<i class='bi bi-chevron-right'></i>",
                 previous: "<i class='bi bi-chevron-left'></i>"
-            },
-            emptyTable: "No ledger entries found."
-        },
-        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-        initComplete: function() {
-            // Add filter dropdowns
-            var filterContainer = $('#filterDropdownContainer');
-            filterContainer.html(
-                '<div class="d-flex gap-2 flex-wrap">' +
-                '<select class="table-filter-dropdown" id="categoryFilter">' +
-                '<option value="all">All Categories</option>' +
-                '<option value="security_deposit">Security Deposit</option>' +
-                '<option value="weekly_rent">Weekly Rent</option>' +
-                '<option value="payment">Payment</option>' +
-                '<option value="repairs_maintenance">Repairs & Maintenance</option>' +
-                '<option value="extra_mileage">Extra Mileage</option>' +
-                '<option value="late_payment_penalty">Late Payment Penalty</option>' +
-                '<option value="pcn_charges">PCN Charges</option>' +
-                '</select>' +
-                '<select class="table-filter-dropdown" id="dateRangeFilter">' +
-                '<option value="all">All Dates</option>' +
-                '<option value="today">Today</option>' +
-                '<option value="week">Last 7 Days</option>' +
-                '<option value="month">Last 30 Days</option>' +
-                '<option value="year">Last Year</option>' +
-                '</select>' +
-                '</div>'
-            );
-            
-            $('#categoryFilter').on('change', function() {
-                categoryFilter = $(this).val();
-                table.draw();
-            });
-            
-            $('#dateRangeFilter').on('change', function() {
-                dateRangeFilter = $(this).val();
-                table.draw();
-            });
+            }
         }
+    });
+
+    // Filter event handlers
+    $('#categoryFilterLedger').on('change', function() {
+        ledgerCategoryFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#dateFilterLedger').on('change', function() {
+        ledgerDateFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#clearFiltersLedger').on('click', function() {
+        ledgerCategoryFilter = '';
+        ledgerDateFilter = '';
+        $('#categoryFilterLedger').val('');
+        $('#dateFilterLedger').val('');
+        table.draw();
     });
 
     // Custom filter functions for invoices

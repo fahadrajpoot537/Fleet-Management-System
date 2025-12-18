@@ -31,6 +31,39 @@
                 </div>
             @endif
 
+            <!-- Filter Section -->
+            <div class="row mb-3" id="bookingsFilterSection">
+                <div class="col-12">
+                    <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                            <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                        </div>
+                        <select class="form-select form-select-sm" id="statusFilterBookings" style="width: auto; min-width: 130px;">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="chargeTypeFilterBookings" style="width: auto; min-width: 140px;">
+                            <option value="">All Charge Types</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="dateFilterBookings" style="width: auto; min-width: 130px;">
+                            <option value="">All Dates</option>
+                            <option value="today">Today</option>
+                            <option value="week">Last 7 Days</option>
+                            <option value="month">Last 30 Days</option>
+                            <option value="year">Last Year</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersBookings">
+                            <i class="bi bi-x-circle me-1"></i>Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table id="bookingsTable" class="table table-hover">
                     <thead>
@@ -203,114 +236,87 @@ $(document).ready(function() {
         modal.find('#notes').val('');
     });
 
-    var statusFilter = '';
-    var chargeTypeFilter = '';
-    var dateRangeFilter = '';
+    // Global filter variables for bookings
+    var bookingsStatusFilter = '';
+    var bookingsChargeTypeFilter = '';
+    var bookingsDateFilter = '';
     
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex) {
-            if (settings.nTable.id !== 'bookingsTable') {
-                return true;
-            }
+    $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+        if (settings.nTable.id !== 'bookingsTable') return true;
+        
+        var $row = $(settings.aoData[dataIndex].nTr);
+        var status = $row.attr('data-status') || '';
+        var chargeType = $row.attr('data-charge-type') || '';
+        var startDate = $row.attr('data-start-date') || '';
+        
+        // Status filter
+        if (bookingsStatusFilter && status !== bookingsStatusFilter) return false;
+        
+        // Charge type filter
+        if (bookingsChargeTypeFilter && chargeType !== bookingsChargeTypeFilter) return false;
+        
+        // Date filter
+        if (bookingsDateFilter && startDate) {
+            var rowDate = new Date(startDate);
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
             
-            var row = $('#bookingsTable').DataTable().row(dataIndex).node();
-            var status = $(row).data('status');
-            var chargeType = $(row).data('charge-type');
-            var startDate = $(row).data('start-date');
-            
-            // Status filter
-            if (statusFilter !== '' && statusFilter !== 'all' && status !== statusFilter) {
-                return false;
-            }
-            
-            // Charge type filter
-            if (chargeTypeFilter !== '' && chargeTypeFilter !== 'all' && chargeType !== chargeTypeFilter) {
-                return false;
-            }
-            
-            // Date range filter
-            if (dateRangeFilter !== '' && dateRangeFilter !== 'all') {
-                var rowDate = new Date(startDate);
-                var today = new Date();
-                var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
-                
-                if (dateRangeFilter === 'today' && daysDiff !== 0) return false;
-                if (dateRangeFilter === 'week' && daysDiff > 7) return false;
-                if (dateRangeFilter === 'month' && daysDiff > 30) return false;
-                if (dateRangeFilter === 'year' && daysDiff > 365) return false;
-            }
-            
-            return true;
+            if (bookingsDateFilter === 'today' && daysDiff !== 0) return false;
+            if (bookingsDateFilter === 'week' && daysDiff > 7) return false;
+            if (bookingsDateFilter === 'month' && daysDiff > 30) return false;
+            if (bookingsDateFilter === 'year' && daysDiff > 365) return false;
         }
-    );
+        
+        return true;
+    });
 
     var table = $('#bookingsTable').DataTable({
         pageLength: 15,
         lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-        order: [[7, 'desc']], // Sort by Start Date
+        order: [[7, 'desc']],
         columnDefs: [
-            { orderable: false, targets: [9] }, // Disable sorting on Actions
-            { targets: '_all', className: 'text-nowrap' } // Single line for all columns
+            { orderable: false, targets: [9] },
+            { targets: '_all', className: 'text-nowrap' }
         ],
         language: {
             search: "",
             searchPlaceholder: "Search bookings...",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ entries",
-            infoEmpty: "No entries found",
-            infoFiltered: "(filtered from _MAX_ total entries)",
+            lengthMenu: "Show _MENU_",
+            emptyTable: "No bookings found.",
             paginate: {
                 first: "<i class='bi bi-chevron-double-left'></i>",
                 last: "<i class='bi bi-chevron-double-right'></i>",
                 next: "<i class='bi bi-chevron-right'></i>",
                 previous: "<i class='bi bi-chevron-left'></i>"
-            },
-            emptyTable: "No bookings found."
-        },
-        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-        initComplete: function() {
-            var filterHtml = `
-                <div class="d-flex gap-2 flex-wrap">
-                    <select class="table-filter-dropdown" id="statusFilter">
-                        <option value="all">All Status</option>
-                        <option value="active">Active</option>
-                        <option value="completed">Completed</option>
-                        <option value="cancelled">Cancelled</option>
-                    </select>
-                    <select class="table-filter-dropdown" id="chargeTypeFilter">
-                        <option value="all">All Charge Types</option>
-                        <option value="weekly">Weekly</option>
-                        <option value="monthly">Monthly</option>
-                    </select>
-                    <select class="table-filter-dropdown" id="dateRangeFilter">
-                        <option value="all">All Dates</option>
-                        <option value="today">Today</option>
-                        <option value="week">Last 7 Days</option>
-                        <option value="month">Last 30 Days</option>
-                        <option value="year">Last Year</option>
-                    </select>
-                </div>
-            `;
-            $('#filterDropdownContainer').html(filterHtml);
-            
-            // Status filter
-            $('#statusFilter').on('change', function() {
-                statusFilter = $(this).val();
-                table.draw();
-            });
-            
-            // Charge type filter
-            $('#chargeTypeFilter').on('change', function() {
-                chargeTypeFilter = $(this).val();
-                table.draw();
-            });
-            
-            // Date range filter
-            $('#dateRangeFilter').on('change', function() {
-                dateRangeFilter = $(this).val();
-                table.draw();
-            });
+            }
         }
+    });
+
+    // Filter event handlers
+    $('#statusFilterBookings').on('change', function() {
+        bookingsStatusFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#chargeTypeFilterBookings').on('change', function() {
+        bookingsChargeTypeFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#dateFilterBookings').on('change', function() {
+        bookingsDateFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#clearFiltersBookings').on('click', function() {
+        bookingsStatusFilter = '';
+        bookingsChargeTypeFilter = '';
+        bookingsDateFilter = '';
+        $('#statusFilterBookings').val('');
+        $('#chargeTypeFilterBookings').val('');
+        $('#dateFilterBookings').val('');
+        table.draw();
     });
 });
 </script>

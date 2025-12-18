@@ -7,551 +7,826 @@
     <li class="breadcrumb-item active" aria-current="page" style="color: var(--body-text);">Dashboard</li>
 @endsection
 
+@push('styles')
+<style>
+    /* Modern Professional Dashboard - H-care Inspired */
+    .dashboard-container {
+        padding: 0;
+    }
+
+    /* Stats Cards Row */
+    .stats-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        border: 1px solid var(--card-border);
+        transition: all 0.3s ease;
+        text-decoration: none;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+    }
+
+    .stat-card .stat-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .stat-card .stat-icon.purple { background: rgba(66, 161, 115, 0.12); color: #42a173; }
+    .stat-card .stat-icon.cyan { background: rgba(14, 165, 233, 0.12); color: #0ea5e9; }
+    .stat-card .stat-icon.orange { background: rgba(249, 115, 22, 0.12); color: #f97316; }
+    .stat-card .stat-icon.rose { background: rgba(244, 63, 94, 0.12); color: #f43f5e; }
+    .stat-card .stat-icon.green { background: rgba(16, 185, 129, 0.12); color: #10b981; }
+    .stat-card .stat-icon.amber { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+
+    .stat-card .stat-content {
+        flex: 1;
+    }
+
+    .stat-card .stat-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--body-text);
+        line-height: 1.2;
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-card .stat-label {
+        font-size: 0.875rem;
+        color: #64748b;
+        font-weight: 500;
+    }
+
+    .stat-card .stat-menu {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        color: #94a3b8;
+        font-size: 1.25rem;
+        opacity: 0;
+        transition: opacity 0.2s;
+    }
+
+    .stat-card:hover .stat-menu {
+        opacity: 1;
+    }
+
+    /* Charts Section */
+    .charts-section {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--card-border);
+    }
+
+    .chart-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+    }
+
+    .chart-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--body-text);
+        margin: 0;
+    }
+
+    .chart-filter {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .chart-filter select {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--card-border);
+        border-radius: 8px;
+        background: var(--card-bg);
+        color: var(--body-text);
+        font-size: 0.8rem;
+        cursor: pointer;
+    }
+
+    /* Donut Chart Card */
+    .donut-chart-card {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .donut-chart-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem 0;
+    }
+
+    .donut-chart-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+        color: var(--body-text);
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    /* Quick Actions */
+    .quick-actions {
+        display: flex;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 0.25rem;
+    }
+
+    .quick-actions::-webkit-scrollbar {
+        height: 4px;
+    }
+
+    .quick-actions::-webkit-scrollbar-thumb {
+        background: var(--sidebar-border);
+        border-radius: 2px;
+    }
+
+    .quick-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.6rem 1rem;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.8rem;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        border: 1px solid var(--card-border);
+        background: var(--card-bg);
+        color: var(--body-text);
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .quick-action-btn:hover {
+        border-color: #42a173;
+        color: #42a173;
+        box-shadow: 0 4px 12px rgba(66, 161, 115, 0.15);
+    }
+
+    .quick-action-btn i {
+        font-size: 1rem;
+    }
+
+    /* Bottom Section */
+    .bottom-section {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Car Performance Table */
+    .performance-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--card-border);
+    }
+
+    .performance-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .performance-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--body-text);
+        margin: 0;
+    }
+
+    .performance-badge {
+        font-size: 0.75rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 500;
+    }
+
+    .performance-table {
+        width: 100%;
+    }
+
+    .performance-table th {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 0.75rem 0.5rem;
+        border-bottom: 1px solid var(--card-border);
+    }
+
+    .performance-table td {
+        padding: 0.875rem 0.5rem;
+        border-bottom: 1px solid var(--card-border);
+        font-size: 0.875rem;
+        color: var(--body-text);
+    }
+
+    .performance-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* Status Cards */
+    .status-card {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--card-border);
+    }
+
+    .status-header {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .status-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    .status-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--body-text);
+        margin: 0;
+    }
+
+    .status-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .status-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .status-item-label {
+        font-size: 0.875rem;
+        color: var(--body-text);
+    }
+
+    .status-item-value {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--body-text);
+    }
+
+    /* Highlight Card */
+    .highlight-card {
+        background: linear-gradient(135deg, #42a173 0%, #2d7555 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        color: #ffffff;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .highlight-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 100%;
+        height: 100%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    }
+
+    .highlight-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        position: relative;
+    }
+
+    .highlight-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        position: relative;
+    }
+
+    .highlight-chart {
+        margin-top: 1rem;
+        height: 60px;
+        position: relative;
+    }
+
+    /* Documents Expiry */
+    .expiry-section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .expiry-card {
+        background: var(--card-bg);
+        border-radius: 12px;
+        padding: 1.25rem;
+        border: 1px solid var(--card-border);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        text-decoration: none;
+        transition: all 0.2s ease;
+    }
+
+    .expiry-card:hover {
+        border-color: #42a173;
+        transform: translateY(-2px);
+    }
+
+    .expiry-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .expiry-icon.warning { background: rgba(245, 158, 11, 0.12); color: #f59e0b; }
+    .expiry-icon.purple { background: rgba(168, 85, 247, 0.12); color: #a855f7; }
+    .expiry-icon.danger { background: rgba(239, 68, 68, 0.12); color: #ef4444; }
+
+    .expiry-content {
+        flex: 1;
+    }
+
+    .expiry-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--body-text);
+    }
+
+    .expiry-label {
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+
+    /* Repairs Section */
+    .repairs-section {
+        background: var(--card-bg);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid var(--card-border);
+        margin-bottom: 1.5rem;
+    }
+
+    .repairs-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1rem;
+    }
+
+    .repairs-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #ef4444;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .repair-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+    }
+
+    .repair-card {
+        display: flex;
+        background: var(--body-bg);
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid rgba(239, 68, 68, 0.2);
+    }
+
+    .repair-card-img {
+        width: 100px;
+        height: 100px;
+        object-fit: cover;
+        background: var(--sidebar-hover);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-size: 2rem;
+    }
+
+    .repair-card-content {
+        padding: 1rem;
+        flex: 1;
+    }
+
+    .repair-card-title {
+        font-weight: 600;
+        color: var(--body-text);
+        margin-bottom: 0.25rem;
+    }
+
+    .repair-card-reg {
+        font-size: 0.8rem;
+        color: #64748b;
+        margin-bottom: 0.5rem;
+    }
+
+    .repair-card-reason {
+        font-size: 0.8rem;
+        color: #ef4444;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.25rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+        .stats-row {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .charts-section {
+            grid-template-columns: 1fr;
+        }
+
+        .bottom-section {
+            grid-template-columns: 1fr;
+        }
+
+        .expiry-section {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .stats-row {
+            grid-template-columns: 1fr;
+        }
+
+        .expiry-section {
+            grid-template-columns: 1fr;
+        }
+
+        .quick-actions {
+            flex-direction: row;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+    }
+</style>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+@endpush
+
 @section('content')
-<div class="container-fluid">
-    <!-- Main Quick Actions -->
-    <div class="row g-1 mb-2">
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.create') : (auth()->user()->isManager() ? route('manager.cars.create') : route('employee.cars.create')) }}" class="btn btn-outline-secondary btn-sm w-100 py-1 text-decoration-none">
-                <i class="bi bi-plus-circle me-1"></i>Add Car
-            </a>
+<div class="dashboard-container">
+    
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.create') : (auth()->user()->isManager() ? route('manager.cars.create') : route('employee.cars.create')) }}" class="quick-action-btn">
+            <i class="bi bi-plus-lg"></i>Add Car
+        </a>
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.create') : (auth()->user()->isManager() ? route('manager.drivers.create') : route('employee.drivers.create')) }}" class="quick-action-btn">
+            <i class="bi bi-person-plus"></i>Add Driver
+        </a>
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.bookings.create') : (auth()->user()->isManager() ? route('manager.bookings.create') : route('employee.bookings.create')) }}" class="quick-action-btn">
+            <i class="bi bi-calendar-plus"></i>New Booking
+        </a>
+        <button type="button" class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#createInvoiceModal">
+            <i class="bi bi-receipt"></i>Create Invoice
+        </button>
+        <button type="button" class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#createExpenseModal">
+            <i class="bi bi-wallet2"></i>Add Expense
+        </button>
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.ledger.consolidated') : (auth()->user()->isManager() ? route('manager.ledger.consolidated') : route('employee.ledger.consolidated')) }}" class="quick-action-btn">
+            <i class="bi bi-journal-text"></i>View Ledger
+        </a>
+        <button type="button" class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#createReceiptModal">
+            <i class="bi bi-receipt-cutoff"></i>Create Receipt
+        </button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-row">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index') : (auth()->user()->isManager() ? route('manager.cars.index') : route('employee.cars.index')) }}" class="stat-card">
+            <div class="stat-icon purple">
+                <i class="bi bi-car-front"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ number_format($totalCars ?? 0) }}</div>
+                <div class="stat-label">Total Cars</div>
+            </div>
+            <i class="bi bi-three-dots stat-menu"></i>
+        </a>
+
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.index') : (auth()->user()->isManager() ? route('manager.drivers.index') : route('employee.drivers.index')) }}" class="stat-card">
+            <div class="stat-icon cyan">
+                <i class="bi bi-people"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ number_format($totalDrivers ?? 0) }}</div>
+                <div class="stat-label">Total Drivers</div>
+            </div>
+            <i class="bi bi-three-dots stat-menu"></i>
+        </a>
+
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.bookings.index') : (auth()->user()->isManager() ? route('manager.bookings.index') : route('employee.bookings.index')) }}" class="stat-card">
+            <div class="stat-icon orange">
+                <i class="bi bi-calendar-check"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value">{{ number_format($activeBookings ?? 0) }}</div>
+                <div class="stat-label">Active Bookings</div>
+            </div>
+            <i class="bi bi-three-dots stat-menu"></i>
+        </a>
+
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.invoices.index', ['status' => 'pending']) : (auth()->user()->isManager() ? route('manager.invoices.index', ['status' => 'pending']) : route('employee.invoices.index', ['status' => 'pending'])) }}" class="stat-card">
+            <div class="stat-icon rose">
+                <i class="bi bi-exclamation-circle"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value text-danger">£{{ number_format($pendingInvoicesAmount ?? 0, 0) }}</div>
+                <div class="stat-label">Pending ({{ $pendingInvoicesCount ?? 0 }})</div>
+            </div>
+            <i class="bi bi-three-dots stat-menu"></i>
+        </a>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="charts-section">
+        <!-- Income vs Expenses Chart -->
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3 class="chart-title">Income vs Expenses Trend</h3>
+                <div class="chart-filter">
+                    <select id="trendPeriod">
+                        <option value="months">Show by months</option>
+                        <option value="weeks">Show by weeks</option>
+                    </select>
+                </div>
+            </div>
+            <div style="height: 280px;">
+                <canvas id="incomeExpenseChart"></canvas>
+            </div>
         </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.create') : (auth()->user()->isManager() ? route('manager.drivers.create') : route('employee.drivers.create')) }}" class="btn btn-outline-secondary btn-sm w-100 py-1 text-decoration-none">
-                <i class="bi bi-person-plus me-1"></i>Add Driver
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.bookings.create') : (auth()->user()->isManager() ? route('manager.bookings.create') : route('employee.bookings.create')) }}" class="btn btn-outline-secondary btn-sm w-100 py-1 text-decoration-none">
-                <i class="bi bi-calendar-plus me-1"></i>Create Booking
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.ledger.consolidated') : (auth()->user()->isManager() ? route('manager.ledger.consolidated') : route('employee.ledger.consolidated')) }}" class="btn btn-outline-secondary btn-sm w-100 py-1 text-decoration-none">
-                <i class="bi bi-journal-text me-1"></i>View Ledger
-            </a>
+
+        <!-- Car Status Donut -->
+        <div class="chart-card donut-chart-card">
+            <div class="chart-header">
+                <h3 class="chart-title">Car Status</h3>
+            </div>
+            <div class="donut-chart-container">
+                <div style="width: 180px; height: 180px; position: relative;">
+                    <canvas id="carStatusChart"></canvas>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+                        <div style="font-size: 1.5rem; font-weight: 700; color: var(--body-text);">{{ $totalCars ?? 0 }}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">Total</div>
+                    </div>
+                </div>
+            </div>
+            <div class="donut-chart-legend">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #10b981;"></span>
+                    <span>Available ({{ $availableCars ?? 0 }})</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #42a173;"></span>
+                    <span>Rented ({{ $rentedCars ?? 0 }})</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #f59e0b;"></span>
+                    <span>Repair ({{ $repairCars ?? 0 }})</span>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Create Invoice & Expense Quick Actions -->
-    <div class="row g-1 mb-2">
-        <div class="col-md-6 col-sm-6">
-            <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1" data-bs-toggle="modal" data-bs-target="#createInvoiceModal">
-                <i class="bi bi-file-earmark-plus me-1"></i>Create Invoice
-            </button>
-        </div>
-        <div class="col-md-6 col-sm-6">
-            <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1" data-bs-toggle="modal" data-bs-target="#createExpenseModal">
-                <i class="bi bi-cash-stack me-1"></i>Add Expense
-            </button>
-        </div>
-    </div>
-
-    <!-- Statistics Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index') : (auth()->user()->isManager() ? route('manager.cars.index') : route('employee.cars.index')) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border-0 shadow-sm stat-card h-100" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-1 small text-muted">Total Cars</p>
-                                <h3 class="mb-0 fw-bold">{{ number_format($totalCars ?? 0) }}</h3>
-                            </div>
-                            <i class="bi bi-car-front fs-1 text-success"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.index') : (auth()->user()->isManager() ? route('manager.drivers.index') : route('employee.drivers.index')) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border-0 shadow-sm stat-card h-100" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-1 small text-muted">Total Drivers</p>
-                                <h3 class="mb-0 fw-bold">{{ number_format($totalDrivers ?? 0) }}</h3>
-                            </div>
-                            <i class="bi bi-person-badge fs-1 text-info"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.bookings.index') : (auth()->user()->isManager() ? route('manager.bookings.index') : route('employee.bookings.index')) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border-0 shadow-sm stat-card h-100" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-1 small text-muted">Active Bookings</p>
-                                <h3 class="mb-0 fw-bold">{{ number_format($activeBookings ?? 0) }}</h3>
-                            </div>
-                            <i class="bi bi-calendar-check fs-1 text-warning"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.invoices.index', ['status' => 'pending']) : (auth()->user()->isManager() ? route('manager.invoices.index', ['status' => 'pending']) : route('employee.invoices.index', ['status' => 'pending'])) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border-0 shadow-sm stat-card h-100" style="cursor: pointer; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.02)'" onmouseout="this.style.transform='scale(1)'">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-1 small text-muted">Pending Invoices</p>
-                                <h3 class="mb-0 fw-bold">£ {{ number_format($pendingInvoicesAmount ?? 0, 0) }}</h3>
-                                <small class="text-muted">({{ $pendingInvoicesCount ?? 0 }} invoices)</small>
-                        </div>
-                            <i class="bi bi-exclamation-circle fs-1 text-danger"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    <!-- Financial Statistics - Profit/Loss Overview -->
-    <div class="row g-1 mb-2">
-        <div class="col-12">
-            <div class="card border {{ ($netProfitLoss ?? 0) >= 0 ? 'border-success' : 'border-danger' }}">
-                <div class="card-header p-2 {{ ($netProfitLoss ?? 0) >= 0 ? 'bg-success bg-opacity-10' : 'bg-danger bg-opacity-10' }}">
-                    <h6 class="mb-0">
-                        <i class="bi bi-graph-up me-1"></i>
-                        Profit & Loss Overview
-                        <span class="badge {{ ($netProfitLoss ?? 0) >= 0 ? 'bg-success' : 'bg-danger' }} ms-2">
-                            Net: {{ ($netProfitLoss ?? 0) >= 0 ? '+' : '' }}£{{ number_format($netProfitLoss ?? 0, 0) }}
-                        </span>
-                    </h6>
-                </div>
-                <div class="card-body p-2">
-                    <div class="row g-2">
-                        <!-- Paid Income -->
-                        <div class="col-md-3 col-sm-6">
-                            <div class="card border-success h-100">
-                                <div class="card-body p-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <p class="mb-0" style="font-size: 0.7rem; color: #6c757d;">Paid Income</p>
-                                            <h6 class="mb-0 fw-bold text-success">£{{ number_format($totalPaidIncome ?? 0, 0) }}</h6>
-                                            <small class="text-muted" style="font-size: 0.65rem;">Only paid amounts</small>
-                                        </div>
-                                        <i class="bi bi-cash-coin text-success" style="font-size: 1.5rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Total Expenses -->
-                        <div class="col-md-3 col-sm-6">
-                            <div class="card border-danger h-100">
-                                <div class="card-body p-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <p class="mb-0" style="font-size: 0.7rem; color: #6c757d;">Total Expenses</p>
-                                            <h6 class="mb-0 fw-bold text-danger">£{{ number_format($totalExpenses ?? 0, 0) }}</h6>
-                                            <small class="text-muted" style="font-size: 0.65rem;">All car expenses</small>
-                                        </div>
-                                        <i class="bi bi-credit-card text-danger" style="font-size: 1.5rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <!-- Unpaid Amount -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.invoices.index', ['status' => 'pending']) : (auth()->user()->isManager() ? route('manager.invoices.index', ['status' => 'pending']) : route('employee.invoices.index', ['status' => 'pending'])) }}" class="text-decoration-none" style="color: inherit;">
-                                <div class="card border-warning h-100">
-                                    <div class="card-body p-2">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <p class="mb-0" style="font-size: 0.7rem; color: #6c757d;">Unpaid Amount</p>
-                                                <h6 class="mb-0 fw-bold text-warning">£{{ number_format($totalUnpaidAmount ?? 0, 0) }}</h6>
-                                                <small class="text-danger" style="font-size: 0.65rem;">Not in profit yet</small>
-                                            </div>
-                                            <i class="bi bi-exclamation-triangle text-warning" style="font-size: 1.5rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
+    <!-- Bottom Section -->
+    <div class="bottom-section">
+        <!-- Car Performance Table -->
+        @if(!empty($carProfitLoss) && count($carProfitLoss) > 0)
+        <div class="performance-card">
+            <div class="performance-header">
+                <h3 class="performance-title">Car Performance</h3>
+                <span class="performance-badge {{ ($netProfitLoss ?? 0) >= 0 ? 'bg-success text-white' : 'bg-danger text-white' }}">
+                    Net: {{ ($netProfitLoss ?? 0) >= 0 ? '+' : '' }}£{{ number_format($netProfitLoss ?? 0, 0) }}
+                </span>
+            </div>
+            <table class="performance-table">
+                <thead>
+                    <tr>
+                        <th>Car</th>
+                        <th style="text-align: right;">Income</th>
+                        <th style="text-align: right;">Expenses</th>
+                        <th style="text-align: right;">P/L</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(array_slice($carProfitLoss, 0, 5) as $carData)
+                    <tr>
+                        <td>
+                            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.show', $carData['car']->id) : (auth()->user()->isManager() ? route('manager.cars.show', $carData['car']->id) : route('employee.cars.show', $carData['car']->id)) }}" class="text-decoration-none" style="color: var(--body-text);">
+                                <strong>{{ $carData['car']->make_model }}</strong>
+                                <div style="font-size: 0.75rem; color: #64748b;">{{ $carData['car']->registration_number }}</div>
                             </a>
-                        </div>
-                        <!-- Net Profit/Loss -->
-                        <div class="col-md-3 col-sm-6">
-                            <div class="card {{ ($netProfitLoss ?? 0) >= 0 ? 'border-success bg-success bg-opacity-10' : 'border-danger bg-danger bg-opacity-10' }} h-100">
-                                <div class="card-body p-2">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <p class="mb-0" style="font-size: 0.7rem; color: #6c757d;">Net {{ ($netProfitLoss ?? 0) >= 0 ? 'Profit' : 'Loss' }}</p>
-                                            <h6 class="mb-0 fw-bold {{ ($netProfitLoss ?? 0) >= 0 ? 'text-success' : 'text-danger' }}">
-                                                {{ ($netProfitLoss ?? 0) >= 0 ? '+' : '-' }}£{{ number_format(abs($netProfitLoss ?? 0), 0) }}
-                                            </h6>
-                                            <small class="text-muted" style="font-size: 0.65rem;">Income - Expenses</small>
-                                        </div>
-                                        <i class="bi {{ ($netProfitLoss ?? 0) >= 0 ? 'bi-graph-up-arrow text-success' : 'bi-graph-down-arrow text-danger' }}" style="font-size: 1.5rem;"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        </td>
+                        <td style="text-align: right; color: #10b981;">£{{ number_format($carData['revenue'], 0) }}</td>
+                        <td style="text-align: right; color: #ef4444;">£{{ number_format($carData['expenses'], 0) }}</td>
+                        <td style="text-align: right; font-weight: 600; color: {{ $carData['profit_loss'] >= 0 ? '#10b981' : '#ef4444' }};">
+                            {{ $carData['profit_loss'] >= 0 ? '+' : '' }}£{{ number_format($carData['profit_loss'], 0) }}
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @else
+        <div class="performance-card">
+            <div class="performance-header">
+                <h3 class="performance-title">Car Performance</h3>
+            </div>
+            <div style="text-align: center; padding: 2rem; color: #64748b;">
+                <i class="bi bi-bar-chart" style="font-size: 2rem; opacity: 0.5;"></i>
+                <p style="margin-top: 0.5rem;">No performance data yet</p>
+            </div>
+        </div>
+        @endif
+
+        <!-- Financial Summary -->
+        <div class="status-card">
+            <div class="status-header">
+                <div class="status-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
+                    <i class="bi bi-graph-up-arrow"></i>
                 </div>
+                <h3 class="status-title">Financial Overview</h3>
+            </div>
+            <div class="status-list">
+                <div class="status-item">
+                    <span class="status-item-label">Paid Income</span>
+                    <span class="status-item-value" style="color: #10b981;">£{{ number_format($totalPaidIncome ?? 0, 0) }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-item-label">Expenses</span>
+                    <span class="status-item-value" style="color: #ef4444;">£{{ number_format($totalExpenses ?? 0, 0) }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-item-label">Unpaid</span>
+                    <span class="status-item-value" style="color: #f59e0b;">£{{ number_format($totalUnpaidAmount ?? 0, 0) }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-item-label">Security Deposits</span>
+                    <span class="status-item-value" style="color: #0ea5e9;">£{{ number_format($totalSecurityDeposits ?? 0, 0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Highlight Card -->
+        <div class="highlight-card">
+            <div class="highlight-value">{{ ($carsInProfit ?? 0) + ($carsInLoss ?? 0) }}</div>
+            <div class="highlight-label">Cars this month</div>
+            <div class="highlight-chart">
+                <canvas id="highlightChart"></canvas>
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 0.5rem; font-size: 0.8rem;">
+                <span><i class="bi bi-circle-fill" style="font-size: 6px; color: #10b981;"></i> {{ $carsInProfit ?? 0 }} Profit</span>
+                <span><i class="bi bi-circle-fill" style="font-size: 6px; color: rgba(255,255,255,0.5);"></i> {{ $carsInLoss ?? 0 }} Loss</span>
             </div>
         </div>
     </div>
 
-    <!-- Cars Profit/Loss Summary -->
-    <div class="row g-1 mb-2">
-        <div class="col-md-3 col-sm-6">
-            <div class="card border h-100">
-                <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Cars in Profit</p>
-                            <h6 class="mb-0 fw-bold text-success">{{ $carsInProfit ?? 0 }}</h6>
-                        </div>
-                        <i class="bi bi-car-front text-success" style="font-size: 1.2rem;"></i>
-                    </div>
-                </div>
+    <!-- Documents Expiry -->
+    <div class="expiry-section">
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'mot']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'mot']) : route('employee.cars.index', ['expiry_type' => 'mot'])) }}" class="expiry-card">
+            <div class="expiry-icon warning">
+                <i class="bi bi-file-earmark-text"></i>
             </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="card border h-100">
-                <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Cars in Loss</p>
-                            <h6 class="mb-0 fw-bold text-danger">{{ $carsInLoss ?? 0 }}</h6>
-                        </div>
-                        <i class="bi bi-car-front text-danger" style="font-size: 1.2rem;"></i>
-                    </div>
-                </div>
+            <div class="expiry-content">
+                <div class="expiry-value">{{ $motExpiringCars ?? 0 }}</div>
+                <div class="expiry-label">MOT Expiring (30 days)</div>
             </div>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.invoices.index', ['status' => 'paid']) : (auth()->user()->isManager() ? route('manager.invoices.index', ['status' => 'paid']) : route('employee.invoices.index', ['status' => 'paid'])) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border h-100">
-                    <div class="card-body p-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Paid Invoices</p>
-                                <h6 class="mb-0 fw-bold text-info">£{{ number_format($paidInvoices ?? 0, 0) }}</h6>
-                            </div>
-                            <i class="bi bi-check-circle text-info" style="font-size: 1.2rem;"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <div class="card border h-100">
-                <div class="card-body p-2">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Security Deposits</p>
-                            <h6 class="mb-0 fw-bold text-primary">£{{ number_format($totalSecurityDeposits ?? 0, 0) }}</h6>
-                        </div>
-                        <i class="bi bi-shield-check text-primary" style="font-size: 1.2rem;"></i>
-                    </div>
-                </div>
+        </a>
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'phv']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'phv']) : route('employee.cars.index', ['expiry_type' => 'phv'])) }}" class="expiry-card">
+            <div class="expiry-icon purple">
+                <i class="bi bi-card-checklist"></i>
             </div>
-        </div>
+            <div class="expiry-content">
+                <div class="expiry-value">{{ $phvExpiringCars ?? 0 }}</div>
+                <div class="expiry-label">PHV Expiring (30 days)</div>
+            </div>
+        </a>
+        <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'road_tax']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'road_tax']) : route('employee.cars.index', ['expiry_type' => 'road_tax'])) }}" class="expiry-card">
+            <div class="expiry-icon danger">
+                <i class="bi bi-currency-pound"></i>
+            </div>
+            <div class="expiry-content">
+                <div class="expiry-value">{{ $roadTaxExpiringCars ?? 0 }}</div>
+                <div class="expiry-label">Road Tax Expiring (30 days)</div>
+            </div>
+        </a>
     </div>
 
-    <!-- Car Status Quick View -->
-    <div class="row g-1 mb-2">
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['status' => 'available']) : (auth()->user()->isManager() ? route('manager.cars.index', ['status' => 'available']) : route('employee.cars.index', ['status' => 'available'])) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border h-100" style="border-left: 2px solid #28a745 !important;">
-                    <div class="card-body p-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Available</p>
-                                <h6 class="mb-0 fw-bold text-success">{{ number_format($availableCars ?? 0) }}</h6>
-                            </div>
-                            <i class="bi bi-check-circle text-success" style="font-size: 1.2rem;"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['status' => 'rented']) : (auth()->user()->isManager() ? route('manager.cars.index', ['status' => 'rented']) : route('employee.cars.index', ['status' => 'rented'])) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border h-100" style="border-left: 2px solid #ffc107 !important;">
-                    <div class="card-body p-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Rented</p>
-                                <h6 class="mb-0 fw-bold text-warning">{{ number_format($rentedCars ?? 0) }}</h6>
-                            </div>
-                            <i class="bi bi-car-front text-warning" style="font-size: 1.2rem;"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        <div class="col-md-3 col-sm-6">
-            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['status' => 'repair']) : (auth()->user()->isManager() ? route('manager.cars.index', ['status' => 'repair']) : route('employee.cars.index', ['status' => 'repair'])) }}" class="text-decoration-none" style="color: inherit;">
-                <div class="card border h-100" style="border-left: 2px solid #dc3545 !important;">
-                    <div class="card-body p-2">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Repair</p>
-                                <h6 class="mb-0 fw-bold text-danger">{{ number_format($repairCars ?? 0) }}</h6>
-                            </div>
-                            <i class="bi bi-tools text-danger" style="font-size: 1.2rem;"></i>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    <!-- Expiring Documents Section -->
-    <div class="row g-1 mb-2">
-        <div class="col-12">
-            <div class="card border">
-                <div class="card-header border-bottom p-2" style="background-color: var(--card-bg);">
-                    <h6 class="mb-0"><i class="bi bi-calendar-exclamation me-1"></i>Expiring Documents (Next 1 Month)</h6>
-                </div>
-                <div class="card-body p-2">
-                    <div class="row g-1">
-                        <div class="col-md-4 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'mot']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'mot']) : route('employee.cars.index', ['expiry_type' => 'mot'])) }}" class="text-decoration-none" style="color: inherit;">
-                                <div class="card border h-100" style="border-left: 2px solid #ff9800 !important;">
-                                    <div class="card-body p-2">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">MOT Expiring</p>
-                                                <h6 class="mb-0 fw-bold text-warning">{{ number_format($motExpiringCars ?? 0) }}</h6>
-                                            </div>
-                                            <i class="bi bi-calendar-x text-warning" style="font-size: 1.2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-4 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'phv']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'phv']) : route('employee.cars.index', ['expiry_type' => 'phv'])) }}" class="text-decoration-none" style="color: inherit;">
-                                <div class="card border h-100" style="border-left: 2px solid #9c27b0 !important;">
-                                    <div class="card-body p-2">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">PHV Expiring</p>
-                                                <h6 class="mb-0 fw-bold text-purple">{{ number_format($phvExpiringCars ?? 0) }}</h6>
-                                            </div>
-                                            <i class="bi bi-calendar-x text-purple" style="font-size: 1.2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-4 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index', ['expiry_type' => 'road_tax']) : (auth()->user()->isManager() ? route('manager.cars.index', ['expiry_type' => 'road_tax']) : route('employee.cars.index', ['expiry_type' => 'road_tax'])) }}" class="text-decoration-none" style="color: inherit;">
-                                <div class="card border h-100" style="border-left: 2px solid #f44336 !important;">
-                                    <div class="card-body p-2">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <div>
-                                                <p class="mb-0" style="font-size: 0.75rem; color: #6c757d;">Road Tax Expiring</p>
-                                                <h6 class="mb-0 fw-bold text-danger">{{ number_format($roadTaxExpiringCars ?? 0) }}</h6>
-                                            </div>
-                                            <i class="bi bi-calendar-x text-danger" style="font-size: 1.2rem;"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Per-Car Profit/Loss Section -->
-    @if(!empty($carProfitLoss) && count($carProfitLoss) > 0)
-        <div class="row g-1 mb-2">
-            <div class="col-12">
-                <div class="card border">
-                    <div class="card-header border-bottom p-2" style="background-color: var(--card-bg);">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <h6 class="mb-0"><i class="bi bi-car-front me-1"></i>Per-Car Profit/Loss Analysis</h6>
-                            <small class="text-muted">Sorted by profit (highest first)</small>
-                        </div>
-                    </div>
-                    <div class="card-body p-2">
-                        <div class="table-responsive">
-                            <table class="table table-sm table-hover mb-0" style="font-size: 0.85rem;">
-                                <thead>
-                                    <tr>
-                                        <th>Car</th>
-                                        <th class="text-end">Paid Income</th>
-                                        <th class="text-end">Expenses</th>
-                                        <th class="text-end">Unpaid</th>
-                                        <th class="text-end">Profit/Loss</th>
-                                        <th class="text-center">Status</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach(array_slice($carProfitLoss, 0, 10) as $carData)
-                                        <tr>
-                                            <td>
-                                                <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.show', $carData['car']->id) : (auth()->user()->isManager() ? route('manager.cars.show', $carData['car']->id) : route('employee.cars.show', $carData['car']->id)) }}" class="text-decoration-none">
-                                                    <strong>{{ $carData['car']->make_model }}</strong>
-                                                    <br><small class="text-muted">{{ $carData['car']->registration_number }}</small>
-                                                </a>
-                                            </td>
-                                            <td class="text-end text-success">£{{ number_format($carData['revenue'], 0) }}</td>
-                                            <td class="text-end text-danger">£{{ number_format($carData['expenses'], 0) }}</td>
-                                            <td class="text-end text-warning">
-                                                @if(($carData['unpaid'] ?? 0) > 0)
-                                                    £{{ number_format($carData['unpaid'], 0) }}
-                                                @else
-                                                    <span class="text-muted">-</span>
-                                                @endif
-                                            </td>
-                                            <td class="text-end fw-bold {{ $carData['profit_loss'] >= 0 ? 'text-success' : 'text-danger' }}">
-                                                {{ $carData['profit_loss'] >= 0 ? '+' : '' }}£{{ number_format($carData['profit_loss'], 0) }}
-                                            </td>
-                                            <td class="text-center">
-                                                @if($carData['profit_loss'] >= 0)
-                                                    <span class="badge bg-success"><i class="bi bi-arrow-up"></i> Profit</span>
-                                                @else
-                                                    <span class="badge bg-danger"><i class="bi bi-arrow-down"></i> Loss</span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                                @if(count($carProfitLoss) > 10)
-                                    <tfoot>
-                                        <tr>
-                                            <td colspan="6" class="text-center">
-                                                <small class="text-muted">Showing top 10 cars. View all cars for complete analysis.</small>
-                                            </td>
-                                        </tr>
-                                    </tfoot>
-                                @endif
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    <!-- Cars in Repair Section -->
+    <!-- Cars in Repair -->
     @if($repairCarsWithDescriptions->count() > 0)
-        <div class="row g-1 mb-2">
-            <div class="col-12">
-                <div class="card border border-danger">
-                    <div class="card-header border-bottom border-danger p-2" style="background-color: rgba(220, 53, 69, 0.1);">
-                        <h6 class="mb-0 text-danger"><i class="bi bi-tools me-1"></i>Cars in Repair ({{ $repairCarsWithDescriptions->count() }})</h6>
-                    </div>
-                    <div class="card-body p-2">
-                        <div class="row g-2">
-                            @foreach($repairCarsWithDescriptions as $car)
-                                <div class="col-md-6 col-lg-4">
-                                    <div class="card border border-danger h-100">
-                                        <div class="row g-0 h-100">
-                                            <div class="col-md-4">
-                                                @if($car->images->count() > 0)
-                                                    <img src="{{ asset('storage/' . $car->images->first()->image_path) }}"
-                                                        alt="{{ $car->make_model }}" class="rounded-start"
-                                                        style="width: 100%; height: 100%; object-fit: cover;">
-                                                @else
-                                                    <div class="bg-secondary d-flex align-items-center justify-content-center h-100 rounded-start">
-                                                        <i class="bi bi-car-front text-white" style="font-size: 1.5rem;"></i>
-                                                    </div>
-                                                @endif
-                                            </div>
-                                            <div class="col-md-8">
-                                                <div class="card-body p-2">
-                                                    <h6 class="card-title mb-1">{{ $car->make_model }}</h6>
-                                                    <p class="card-text mb-1">
-                                                        <small class="text-muted">{{ $car->registration_number }}</small>
-                                                    </p>
-                                                    @if($car->status_reason)
-                                                        <div class="alert alert-light border border-danger p-2 mb-2" style="font-size: 0.85rem;">
-                                                            <i class="bi bi-exclamation-circle text-danger me-1"></i>
-                                                            <strong>Repair Reason:</strong><br>
-                                                            {{ Str::limit($car->status_reason, 120) }}
-                                                        </div>
-                                                    @else
-                                                        <small class="text-muted">No repair reason specified.</small>
-                                                    @endif
-                                                    <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.show', $car->id) : (auth()->user()->isManager() ? route('manager.cars.show', $car->id) : route('employee.cars.show', $car->id)) }}"
-                                                        class="btn btn-sm btn-outline-danger mt-1">
-                                                        <i class="bi bi-eye me-1"></i>View
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <div class="repairs-section">
+        <div class="repairs-header">
+            <h3 class="repairs-title">
+                <i class="bi bi-tools"></i>
+                Cars in Repair ({{ $repairCarsWithDescriptions->count() }})
+            </h3>
         </div>
-    @endif
-
-    <!-- Quick Access Grid -->
-    <div class="row g-1 mb-2">
-        <div class="col-12">
-            <div class="card border">
-                <div class="card-header border-bottom p-2" style="background-color: var(--card-bg);">
-                    <h6 class="mb-0"><i class="bi bi-grid-3x3-gap me-1"></i>Quick Access</h6>
-                </div>
-                <div class="card-body p-2">
-                    <div class="row g-1">
-                        <!-- Cars Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.cars.index') : (auth()->user()->isManager() ? route('manager.cars.index') : route('employee.cars.index')) }}" class="btn btn-outline-primary btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-car-front me-1"></i>All Cars
-                            </a>
-                        </div>
-                        <!-- Drivers Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.index') : (auth()->user()->isManager() ? route('manager.drivers.index') : route('employee.drivers.index')) }}" class="btn btn-outline-info btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-people me-1"></i>All Drivers
-                            </a>
-                        </div>
-                        <!-- Bookings Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.bookings.index') : (auth()->user()->isManager() ? route('manager.bookings.index') : route('employee.bookings.index')) }}" class="btn btn-outline-warning btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-calendar-check me-1"></i>All Bookings
-                            </a>
-                        </div>
-                        <!-- Invoices Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.invoices.index') : (auth()->user()->isManager() ? route('manager.invoices.index') : route('employee.invoices.index')) }}" class="btn btn-outline-danger btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-file-earmark-text me-1"></i>All Invoices
-                            </a>
-                        </div>
-                        <!-- Payments Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.drivers.index') : (auth()->user()->isManager() ? route('manager.drivers.index') : route('employee.drivers.index')) }}" class="btn btn-outline-secondary btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-credit-card me-1"></i>All Payments
-                            </a>
-                        </div>
-                        <!-- Users Section -->
-                        @if(auth()->user()->isAdmin() || auth()->user()->isManager())
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.users.index') : route('manager.users.index') }}" class="btn btn-outline-dark btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-person-badge me-1"></i>All Users
-                            </a>
-                        </div>
-                        @endif
-                        <!-- Settings Section -->
-                        <div class="col-md-3 col-sm-6">
-                            <a href="{{ auth()->user()->isAdmin() ? route('admin.settings.index') : (auth()->user()->isManager() ? route('manager.settings.index') : route('employee.settings.index')) }}" class="btn btn-outline-primary btn-sm w-100 py-1 text-decoration-none">
-                                <i class="bi bi-gear me-1"></i>Settings
-                            </a>
-                        </div>
+        <div class="repair-cards">
+            @foreach($repairCarsWithDescriptions as $car)
+            <div class="repair-card">
+                @if($car->images->count() > 0)
+                    <img src="{{ asset('storage/' . $car->images->first()->image_path) }}" alt="{{ $car->make_model }}" class="repair-card-img">
+                @else
+                    <div class="repair-card-img">
+                        <i class="bi bi-car-front"></i>
                     </div>
-                    </div>
+                @endif
+                <div class="repair-card-content">
+                    <div class="repair-card-title">{{ $car->make_model }}</div>
+                    <div class="repair-card-reg">{{ $car->registration_number }}</div>
+                    @if($car->status_reason)
+                        <div class="repair-card-reason">
+                            <i class="bi bi-exclamation-circle"></i>
+                            {{ Str::limit($car->status_reason, 40) }}
+                        </div>
+                    @endif
                 </div>
             </div>
+            @endforeach
         </div>
     </div>
+    @endif
+</div>
 
 <!-- Create Invoice Modal -->
 <div class="modal fade" id="createInvoiceModal" tabindex="-1" aria-labelledby="createInvoiceModalLabel" aria-hidden="true">
@@ -572,12 +847,11 @@
                                 <option value="maintenance">Maintenance</option>
                                 <option value="insurance_company">Insurance Company</option>
                             </select>
-        </div>
-
+                        </div>
                         <div class="col-md-6 mb-3">
                             <label for="modal_invoice_date" class="form-label">Invoice Date <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="modal_invoice_date" name="invoice_date" value="{{ date('Y-m-d') }}" required>
-                </div>
+                        </div>
                     </div>
 
                     <div class="row" id="modal_driverSelectionRow">
@@ -589,8 +863,8 @@
                                     <option value="{{ $drv->id }}">{{ $drv->name }} - {{ $drv->phone }}</option>
                                 @endforeach
                             </select>
-                </div>
-            </div>
+                        </div>
+                    </div>
             
                     <div class="row">
                         <div class="col-md-6 mb-3">
@@ -602,37 +876,23 @@
                                 @endforeach
                             </select>
                         </div>
-
                         <div class="col-md-6 mb-3">
                             <label for="modal_challan_number" class="form-label">PCN/Challan Number</label>
                             <input type="text" class="form-control" id="modal_challan_number" name="challan_number" placeholder="Enter challan number">
                         </div>
                     </div>
 
-                    <!-- Weekly Mileage Section (only for driver invoices) -->
+                    <!-- Weekly Mileage Section -->
                     <div class="row" id="modal_weeklyMileageRow" style="display: flex;">
                         <div class="col-md-6 mb-3">
                             <label for="modal_weekly_mileage" class="form-label">Weekly Mileage (miles)</label>
-                            <input type="number" 
-                                   class="form-control" 
-                                   id="modal_weekly_mileage" 
-                                   name="weekly_mileage" 
-                                   min="0"
-                                   step="1"
-                                   placeholder="Enter weekly mileage"
-                                   oninput="handleModalMileageInput()">
-                            <small class="text-muted">Enter the total mileage driven for this week. Penalty will be calculated automatically if limit is exceeded.</small>
+                            <input type="number" class="form-control" id="modal_weekly_mileage" name="weekly_mileage" min="0" step="1" placeholder="Enter weekly mileage" oninput="handleModalMileageInput()">
+                            <small class="text-muted">Enter the total mileage driven for this week.</small>
                             <div id="modal_mileageLimitInfo" class="mt-2" style="display: none;">
-                                <small class="text-info">
-                                    <i class="bi bi-info-circle"></i> 
-                                    <span id="modal_mileageLimitText"></span>
-                                </small>
+                                <small class="text-info"><i class="bi bi-info-circle"></i> <span id="modal_mileageLimitText"></span></small>
                             </div>
                             <div id="modal_mileagePenaltyInfo" class="mt-2" style="display: none;">
-                                <small class="text-warning">
-                                    <i class="bi bi-exclamation-triangle"></i> 
-                                    <span id="modal_mileagePenaltyText"></span>
-                                </small>
+                                <small class="text-warning"><i class="bi bi-exclamation-triangle"></i> <span id="modal_mileagePenaltyText"></span></small>
                             </div>
                         </div>
                     </div>
@@ -660,24 +920,21 @@
                         <div class="col-md-4 mb-3">
                             <label for="modal_subtotal" class="form-label">Amount <span class="text-danger">*</span></label>
                             <input type="number" class="form-control" id="modal_subtotal" name="subtotal" min="0" step="0.01" placeholder="0.00" required oninput="calculateModalTotal()">
-                            <small class="text-muted">Enter invoice amount</small>
                         </div>
-
                         <div class="col-md-4 mb-3">
                             <div class="form-check mb-2">
                                 <input class="form-check-input" type="checkbox" id="modal_vat_checkbox" name="vat_checkbox" onchange="toggleModalVATField()">
                                 <label class="form-check-label" for="modal_vat_checkbox">Add VAT</label>
                             </div>
                             <div id="modal_vat_field_container" style="display: none;">
-                                <label for="modal_vat_percentage" class="form-label">VAT Percentage</label>
-                                <input type="number" class="form-control" id="modal_vat_percentage" name="vat_percentage" value="0" min="0" max="100" step="0.01" placeholder="0.00" oninput="calculateModalTotal()">
+                                <label for="modal_vat_percentage" class="form-label">VAT %</label>
+                                <input type="number" class="form-control" id="modal_vat_percentage" name="vat_percentage" value="0" min="0" max="100" step="0.01" oninput="calculateModalTotal()">
                                 <input type="hidden" id="modal_tax" name="tax" value="0">
                             </div>
                         </div>
-
                         <div class="col-md-4 mb-3">
                             <label for="modal_discount" class="form-label">Discount</label>
-                            <input type="number" class="form-control" id="modal_discount" name="discount" value="0" min="0" step="0.01" placeholder="0.00" oninput="calculateModalTotal()">
+                            <input type="number" class="form-control" id="modal_discount" name="discount" value="0" min="0" step="0.01" oninput="calculateModalTotal()">
                         </div>
                     </div>
 
@@ -689,9 +946,7 @@
                                 <i class="bi bi-plus-circle me-1"></i>Add Penalty
                             </button>
                         </div>
-                        <div id="modal_penaltiesContainer">
-                            <!-- Penalties will be added here dynamically -->
-                        </div>
+                        <div id="modal_penaltiesContainer"></div>
                     </div>
 
                     <div class="row">
@@ -704,42 +959,26 @@
                                 <option value="overdue">Overdue</option>
                             </select>
                         </div>
-
                         <div class="col-md-6 mb-3">
                             <label for="modal_due_date" class="form-label">Due Date <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="modal_due_date" name="due_date" value="{{ date('Y-m-d', strtotime('+7 days')) }}" required>
-                            <small class="text-muted">Can be set to past date for back-dated invoices</small>
                         </div>
                     </div>
 
                     <div class="mb-3">
                         <label for="modal_notes" class="form-label">Notes</label>
-                        <textarea class="form-control" id="modal_notes" name="notes" rows="3" placeholder="Additional notes..."></textarea>
+                        <textarea class="form-control" id="modal_notes" name="notes" rows="2" placeholder="Additional notes..."></textarea>
                     </div>
 
-                    <!-- Real-time Invoice Summary Table -->
+                    <!-- Invoice Summary -->
                     <div class="card mt-4" id="modal_invoiceSummaryCard" style="display: none;">
-                        <div class="card-header" style="background-color: var(--card-bg);">
-                            <h6 class="mb-0">Invoice Summary</h6>
-                        </div>
+                        <div class="card-header"><h6 class="mb-0">Invoice Summary</h6></div>
                         <div class="card-body">
                             <div class="table-responsive">
-                                <table class="table table-bordered">
-                                    <thead>
-                                        <tr>
-                                            <th>Description</th>
-                                            <th class="text-end">Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="modal_summaryTableBody">
-                                        <!-- Summary rows will be added here -->
-                                    </tbody>
-                                    <tfoot>
-                                        <tr>
-                                            <th>Total Amount</th>
-                                            <th class="text-end" id="modal_totalAmountDisplay">0.00</th>
-                                        </tr>
-                                    </tfoot>
+                                <table class="table table-bordered mb-0">
+                                    <thead><tr><th>Description</th><th class="text-end">Amount</th></tr></thead>
+                                    <tbody id="modal_summaryTableBody"></tbody>
+                                    <tfoot><tr><th>Total Amount</th><th class="text-end" id="modal_totalAmountDisplay">0.00</th></tr></tfoot>
                                 </table>
                             </div>
                         </div>
@@ -779,27 +1018,197 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Continue to Add Expense</button>
+                    <button type="submit" class="btn btn-primary">Continue</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-@push('styles')
-<!-- Select2 CSS -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
-@endpush
+<!-- Create Receipt Modal -->
+<div class="modal fade" id="createReceiptModal" tabindex="-1" aria-labelledby="createReceiptModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createReceiptModalLabel"><i class="bi bi-receipt-cutoff me-2"></i>Create Receipt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ auth()->user()->isAdmin() ? route('admin.drivers.payments.store', 0) : (auth()->user()->isManager() ? route('manager.drivers.payments.store', 0) : route('employee.drivers.payments.store', 0)) }}" method="POST" id="quickReceiptForm">
+                @csrf
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label for="receipt_driver_id" class="form-label">Select Driver <span class="text-danger">*</span></label>
+                            <select class="form-select" id="receipt_driver_id" name="driver_id" required>
+                                <option value="">Search and select driver...</option>
+                                @foreach(\App\Models\Driver::orderBy('name')->get() as $drv)
+                                    <option value="{{ $drv->id }}">{{ $drv->name }} - {{ $drv->phone }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="receipt_payment_date" class="form-label">Payment Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="receipt_payment_date" name="payment_date" value="{{ date('Y-m-d') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="receipt_payment_type" class="form-label">Payment Type <span class="text-danger">*</span></label>
+                            <select class="form-select" id="receipt_payment_type" name="payment_type" required>
+                                <option value="cash">Cash</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="card">Card</option>
+                                <option value="cheque">Cheque</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label for="receipt_base_amount" class="form-label">Amount (£) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="receipt_base_amount" name="base_amount" min="0" step="0.01" placeholder="0.00" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="receipt_right_off_amount" class="form-label">Right Off (£)</label>
+                            <input type="number" class="form-control" id="receipt_right_off_amount" name="right_off_amount" min="0" step="0.01" placeholder="0.00" value="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="receipt_notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="receipt_notes" name="notes" rows="2" placeholder="Payment notes..."></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>After selecting driver, you will create a payment receipt.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Receipt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 @push('scripts')
-<!-- Select2 JS -->
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
+    // Chart.js Configurations
+    document.addEventListener('DOMContentLoaded', function() {
+        // Theme-aware colors
+        const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        const textColor = isDark ? '#94a3b8' : '#64748b';
+        const gridColor = isDark ? 'rgba(148, 163, 184, 0.1)' : 'rgba(100, 116, 139, 0.1)';
+
+        // Income vs Expenses Chart
+        const incomeExpenseCtx = document.getElementById('incomeExpenseChart');
+        if (incomeExpenseCtx) {
+            new Chart(incomeExpenseCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [
+                        {
+                            label: 'Income',
+                            data: [{{ $totalPaidIncome ?? 0 }}/6, {{ $totalPaidIncome ?? 0 }}/5, {{ $totalPaidIncome ?? 0 }}/4, {{ $totalPaidIncome ?? 0 }}/3, {{ $totalPaidIncome ?? 0 }}/2, {{ $totalPaidIncome ?? 0 }}],
+                            backgroundColor: '#42a173',
+                            borderRadius: 6,
+                            barPercentage: 0.7,
+                        },
+                        {
+                            label: 'Expenses',
+                            data: [{{ $totalExpenses ?? 0 }}/6, {{ $totalExpenses ?? 0 }}/5, {{ $totalExpenses ?? 0 }}/4, {{ $totalExpenses ?? 0 }}/3, {{ $totalExpenses ?? 0 }}/2, {{ $totalExpenses ?? 0 }}],
+                            backgroundColor: '#10b981',
+                            borderRadius: 6,
+                            barPercentage: 0.7,
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                color: textColor,
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 20
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: textColor }
+                        },
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: textColor }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Car Status Donut Chart
+        const carStatusCtx = document.getElementById('carStatusChart');
+        if (carStatusCtx) {
+            new Chart(carStatusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Available', 'Rented', 'Repair'],
+                    datasets: [{
+                        data: [{{ $availableCars ?? 0 }}, {{ $rentedCars ?? 0 }}, {{ $repairCars ?? 0 }}],
+                        backgroundColor: ['#10b981', '#42a173', '#f59e0b'],
+                        borderWidth: 0,
+                        cutout: '75%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Highlight Mini Chart
+        const highlightCtx = document.getElementById('highlightChart');
+        if (highlightCtx) {
+            new Chart(highlightCtx, {
+                type: 'line',
+                data: {
+                    labels: ['', '', '', '', '', ''],
+                    datasets: [{
+                        data: [{{ $carsInProfit ?? 0 }}/3, {{ $carsInProfit ?? 0 }}/2, {{ $carsInProfit ?? 0 }}/1.5, {{ $carsInProfit ?? 0 }}/1.2, {{ $carsInProfit ?? 0 }}/1.1, {{ $carsInProfit ?? 0 }}],
+                        borderColor: 'rgba(255,255,255,0.8)',
+                        backgroundColor: 'rgba(255,255,255,0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    }
+                }
+            });
+        }
+    });
+
+    // Modal and Form Scripts
     jQuery(document).ready(function($) {
-        // Initialize Select2 when modal is shown
         $('#createInvoiceModal').on('shown.bs.modal', function() {
-            // Show/hide fields based on invoice type
             const invoiceType = $('#modal_invoice_type').val();
             if (invoiceType === 'driver') {
                 $('#modal_driverSelectionRow').show();
@@ -829,7 +1238,6 @@
             }
         });
 
-        // Show/hide driver selection and weekly mileage based on invoice type
         $('#modal_invoice_type').on('change', function() {
             const driverRow = $('#modal_driverSelectionRow');
             const mileageRow = $('#modal_weeklyMileageRow');
@@ -850,24 +1258,10 @@
             }
         });
 
-        // Set initial state when modal opens
-        $('#createInvoiceModal').on('shown.bs.modal', function() {
-            const invoiceType = $('#modal_invoice_type').val();
-            if (invoiceType === 'driver') {
-                $('#modal_driverSelectionRow').show();
-                $('#modal_weeklyMileageRow').show();
-            } else {
-                $('#modal_driverSelectionRow').hide();
-                $('#modal_weeklyMileageRow').hide();
-            }
-        });
-
-        // Load booking info when driver/car is selected
         $('#modal_driver_id, #modal_car_id').on('change', function() {
             loadModalBookingInfo();
         });
 
-        // Reset modal when closed
         $('#createInvoiceModal').on('hidden.bs.modal', function() {
             $('#quickInvoiceForm')[0].reset();
             $('#modal_penaltiesContainer').empty();
@@ -876,13 +1270,6 @@
             $('#modal_mileagePenaltyInfo').hide();
             $('#modal_weeklyMileageRow').hide();
             modalPenaltyIndex = 0;
-        });
-
-        // Auto-fill car when driver is selected (using driver data from options)
-        $('#modal_driver_id').on('change', function() {
-            const driverId = $(this).val();
-            // Note: Car and amount will be filled from server-side when form loads
-            // This is just a placeholder for future enhancement
         });
 
         $('#createExpenseModal').on('shown.bs.modal', function() {
@@ -897,27 +1284,19 @@
             }
         });
 
-        // Handle expense form submission - update URL with selected car ID
         $('#quickExpenseForm').on('submit', function(e) {
             const carId = $('#quick_expense_car_id').val();
-            
             if (!carId) {
                 e.preventDefault();
                 alert('Please select a car');
-                $('#quick_expense_car_id').focus();
                 return false;
             }
-            
-            // Update form action with selected car ID (replace /0/ with /{carId}/)
             const baseUrl = $(this).attr('action');
             const newUrl = baseUrl.replace('/0/', '/' + carId + '/');
             $(this).attr('action', newUrl);
-            
-            // Remove car_id from query string since it's now in the URL
             $('#quick_expense_car_id').removeAttr('name');
         });
 
-        // Handle invoice form submission
         $('#quickInvoiceForm').on('submit', function(e) {
             const invoiceType = $('#modal_invoice_type').val();
             const driverId = $('#modal_driver_id').val();
@@ -925,22 +1304,51 @@
             if (invoiceType === 'driver' && !driverId) {
                 e.preventDefault();
                 alert('Please select a driver');
-                $('#modal_driver_id').focus();
                 return false;
             }
             
-            // Update form action with selected driver ID
             const baseUrl = $(this).attr('action');
             const finalDriverId = invoiceType === 'driver' && driverId ? driverId : 0;
             const newUrl = baseUrl.replace('/0', '/' + finalDriverId);
             $(this).attr('action', newUrl);
         });
+
+        // Create Receipt Modal
+        $('#createReceiptModal').on('shown.bs.modal', function() {
+            if (!$('#receipt_driver_id').hasClass('select2-hidden-accessible')) {
+                $('#receipt_driver_id').select2({
+                    theme: 'bootstrap-5',
+                    placeholder: 'Search and select driver...',
+                    allowClear: true,
+                    width: '100%',
+                    dropdownParent: $('#createReceiptModal')
+                });
+            }
+        });
+
+        $('#createReceiptModal').on('hidden.bs.modal', function() {
+            $('#quickReceiptForm')[0].reset();
+            if ($('#receipt_driver_id').hasClass('select2-hidden-accessible')) {
+                $('#receipt_driver_id').val(null).trigger('change');
+            }
+        });
+
+        $('#quickReceiptForm').on('submit', function(e) {
+            const driverId = $('#receipt_driver_id').val();
+            if (!driverId) {
+                e.preventDefault();
+                alert('Please select a driver');
+                return false;
+            }
+            
+            const baseUrl = $(this).attr('action');
+            const newUrl = baseUrl.replace('/0', '/' + driverId);
+            $(this).attr('action', newUrl);
+        });
     });
 
-    // Modal-specific penalty index
     let modalPenaltyIndex = 0;
 
-    // Add penalty field
     document.getElementById('modal_addPenaltyBtn').addEventListener('click', function() {
         addModalPenaltyField();
     });
@@ -993,14 +1401,12 @@
         calculateModalTotal();
     }
 
-    // Load booking info to get weekly mileage limit
     function loadModalBookingInfo() {
         const driverId = $('#modal_driver_id').val();
         const carId = $('#modal_car_id').val();
         const invoiceType = $('#modal_invoice_type').val();
         
         if (invoiceType === 'driver' && driverId) {
-            // Fetch booking info via AJAX
             $.ajax({
                 url: '/admin/drivers/' + driverId + '/invoices/booking-info',
                 method: 'GET',
@@ -1010,15 +1416,12 @@
                         $('#modal_mileageLimitInfo').show();
                         $('#modal_mileageLimitText').text('Weekly Limit: ' + response.booking.weekly_mileage_limit + ' miles');
                         $('#modal_weekly_mileage').data('limit', response.booking.weekly_mileage_limit);
-                        
-                        // Immediately calculate penalty if mileage is already entered
                         const currentMileage = parseFloat($('#modal_weekly_mileage').val()) || 0;
                         if (currentMileage > 0) {
                             calculateModalMileagePenalty();
                         }
                     } else {
                         $('#modal_mileageLimitInfo').hide();
-                        $('#modal_mileageLimitText').text('');
                         $('#modal_weekly_mileage').data('limit', 0);
                         calculateModalMileagePenalty();
                     }
@@ -1034,42 +1437,35 @@
         }
     }
 
-    // Handle mileage input - load booking info if needed, then calculate penalty
     function handleModalMileageInput() {
         const weeklyMileage = parseFloat($('#modal_weekly_mileage').val()) || 0;
         const weeklyLimit = parseFloat($('#modal_weekly_mileage').data('limit')) || 0;
         const invoiceType = $('#modal_invoice_type').val();
         const driverId = $('#modal_driver_id').val();
         
-        // If mileage is entered but limit not loaded, load booking info first
         if (weeklyMileage > 0 && invoiceType === 'driver' && driverId && weeklyLimit === 0) {
             loadModalBookingInfo();
-            // Wait a bit for AJAX to complete, then calculate
             setTimeout(function() {
                 calculateModalMileagePenalty();
             }, 500);
         } else {
-            // Calculate immediately if limit is already loaded
             calculateModalMileagePenalty();
         }
     }
 
-    // Calculate mileage penalty automatically
     function calculateModalMileagePenalty() {
         const weeklyMileage = parseFloat($('#modal_weekly_mileage').val()) || 0;
         const weeklyLimit = parseFloat($('#modal_weekly_mileage').data('limit')) || 0;
         
-        // Remove existing mileage penalty if any
         $('#modal_penaltiesContainer .mileage-penalty').remove();
         
         if (weeklyMileage > 0 && weeklyLimit > 0 && weeklyMileage > weeklyLimit) {
             const extraMiles = Math.round(weeklyMileage - weeklyLimit);
-            const penaltyAmount = extraMiles * 0.25; // £0.25 per mile
+            const penaltyAmount = extraMiles * 0.25;
             
             $('#modal_mileagePenaltyInfo').show();
             $('#modal_mileagePenaltyText').text('Extra: ' + extraMiles + ' miles × £0.25 = £' + penaltyAmount.toFixed(2));
             
-            // Add mileage penalty to penalties section
             const container = document.getElementById('modal_penaltiesContainer');
             const penaltyDiv = document.createElement('div');
             penaltyDiv.className = 'row mb-2 penalty-row mileage-penalty';
@@ -1077,31 +1473,25 @@
             
             penaltyDiv.innerHTML = `
                 <div class="col-md-5">
-                    <input type="number" class="form-control penalty-amount" name="penalties[${modalPenaltyIndex}][amount]" value="${penaltyAmount.toFixed(2)}" min="0" step="0.01" placeholder="Amount" oninput="calculateModalTotal()" required readonly>
+                    <input type="number" class="form-control penalty-amount" name="penalties[${modalPenaltyIndex}][amount]" value="${penaltyAmount.toFixed(2)}" min="0" step="0.01" oninput="calculateModalTotal()" required readonly>
                 </div>
                 <div class="col-md-6">
-                    <input type="text" class="form-control penalty-reason" name="penalties[${modalPenaltyIndex}][reason]" value="Extra Mileage (${extraMiles} miles × £0.25)" placeholder="Reason" maxlength="500" readonly>
+                    <input type="text" class="form-control penalty-reason" name="penalties[${modalPenaltyIndex}][reason]" value="Extra Mileage (${extraMiles} miles × £0.25)" maxlength="500" readonly>
                 </div>
                 <div class="col-md-1">
-                    <button type="button" class="btn btn-sm btn-secondary" disabled>
-                        <i class="bi bi-lock"></i>
-                    </button>
+                    <button type="button" class="btn btn-sm btn-secondary" disabled><i class="bi bi-lock"></i></button>
                 </div>
             `;
             
             container.appendChild(penaltyDiv);
             modalPenaltyIndex++;
         } else if (weeklyMileage > 0 && weeklyLimit > 0 && weeklyMileage <= weeklyLimit) {
-            // Mileage is within limit
             $('#modal_mileagePenaltyInfo').hide();
-            $('#modal_mileagePenaltyText').text('');
         } else if (weeklyMileage > 0 && weeklyLimit === 0) {
-            // Mileage entered but limit not loaded yet
             $('#modal_mileagePenaltyInfo').show();
             $('#modal_mileagePenaltyText').text('Loading booking info...');
         } else {
             $('#modal_mileagePenaltyInfo').hide();
-            $('#modal_mileagePenaltyText').text('');
         }
         
         calculateModalTotal();
@@ -1111,7 +1501,6 @@
         const subtotal = parseFloat(document.getElementById('modal_subtotal').value) || 0;
         const discount = parseFloat(document.getElementById('modal_discount').value) || 0;
         
-        // Calculate VAT as percentage of amount
         let tax = 0;
         const vatCheckbox = document.getElementById('modal_vat_checkbox');
         if (vatCheckbox.checked) {
@@ -1122,19 +1511,13 @@
             document.getElementById('modal_tax').value = '0';
         }
         
-        // Calculate total penalties
         let totalPenalties = 0;
         document.querySelectorAll('#modal_penaltiesContainer .penalty-amount').forEach(input => {
-            const amount = parseFloat(input.value) || 0;
-            totalPenalties += amount;
+            totalPenalties += parseFloat(input.value) || 0;
         });
         
         const totalAmount = subtotal + tax + totalPenalties - discount;
-        
-        // Update display
         document.getElementById('modal_totalAmountDisplay').textContent = totalAmount.toFixed(2);
-        
-        // Update summary table
         updateModalSummaryTable(subtotal, tax, totalPenalties, discount, totalAmount);
     }
 
@@ -1144,27 +1527,14 @@
         
         tbody.innerHTML = '';
         
-        if (subtotal > 0) {
-            tbody.innerHTML += `<tr><td>Amount</td><td class="text-end">${subtotal.toFixed(2)}</td></tr>`;
-        }
-        if (tax > 0) {
-            tbody.innerHTML += `<tr><td>VAT</td><td class="text-end">${tax.toFixed(2)}</td></tr>`;
-        }
-        if (penalties > 0) {
-            tbody.innerHTML += `<tr><td>Penalties</td><td class="text-end">${penalties.toFixed(2)}</td></tr>`;
-        }
-        if (discount > 0) {
-            tbody.innerHTML += `<tr><td>Discount</td><td class="text-end text-danger">-${discount.toFixed(2)}</td></tr>`;
-        }
+        if (subtotal > 0) tbody.innerHTML += `<tr><td>Amount</td><td class="text-end">${subtotal.toFixed(2)}</td></tr>`;
+        if (tax > 0) tbody.innerHTML += `<tr><td>VAT</td><td class="text-end">${tax.toFixed(2)}</td></tr>`;
+        if (penalties > 0) tbody.innerHTML += `<tr><td>Penalties</td><td class="text-end">${penalties.toFixed(2)}</td></tr>`;
+        if (discount > 0) tbody.innerHTML += `<tr><td>Discount</td><td class="text-end text-danger">-${discount.toFixed(2)}</td></tr>`;
         
-        if (tbody.innerHTML.trim() !== '') {
-            card.style.display = 'block';
-        } else {
-            card.style.display = 'none';
-        }
+        card.style.display = tbody.innerHTML.trim() !== '' ? 'block' : 'none';
     }
 
-    // Additional handler for calculations (runs after Select2 initialization)
     $(document).on('shown.bs.modal', '#createInvoiceModal', function() {
         calculateModalTotal();
         const invoiceType = $('#modal_invoice_type').val() || 'driver';

@@ -219,32 +219,6 @@
                                 @enderror
                             </div>
 
-                            <div class="col-md-6 mb-3">
-                                <label for="websites" class="form-label">Website(s)</label>
-                                @php
-                                    $oldWebsites = old('websites');
-                                    if ($oldWebsites !== null) {
-                                        $selectedWebsites = is_array($oldWebsites) ? $oldWebsites : [];
-                                    } else {
-                                        $carWebsites = $car->websites;
-                                        if (is_string($carWebsites)) {
-                                            $selectedWebsites = json_decode($carWebsites, true) ?? [];
-                                        } elseif (is_array($carWebsites)) {
-                                            $selectedWebsites = $carWebsites;
-                                        } else {
-                                            $selectedWebsites = [];
-                                        }
-                                    }
-                                @endphp
-                                <select class="form-select @error('websites') is-invalid @enderror" id="websites" name="websites[]" multiple style="min-width:160px;">
-                                    <option value="mottocars" {{ in_array('mottocars', $selectedWebsites) ? 'selected' : '' }}>mottocars</option>
-                                    <option value="arrowcarhire" {{ in_array('arrowcarhire', $selectedWebsites) ? 'selected' : '' }}>arrowcarhire</option>
-                                </select>
-                                <small class="text-muted">Select one or both websites where this car will be listed.</small>
-                                @error('websites')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
                         </div>
 
                         <!-- Rent Price Fields (for available, rented, repair, sold) -->

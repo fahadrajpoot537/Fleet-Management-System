@@ -53,6 +53,50 @@
                     </div>
                 @endif
 
+                <!-- Filter Section -->
+                <div class="row mb-3" id="carsFilterSection">
+                    <div class="col-12">
+                        <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                                <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                            </div>
+                            <select class="form-select form-select-sm" id="statusFilterCars" style="width: auto; min-width: 140px;">
+                                <option value="">All Status</option>
+                                <option value="available">Available</option>
+                                <option value="rented">Rented</option>
+                                <option value="repair">Repair</option>
+                                <option value="sold">Sold</option>
+                                <option value="rent_to_buy">Rent To Buy</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="fuelTypeFilterCars" style="width: auto; min-width: 140px;">
+                                <option value="">All Fuel Types</option>
+                                <option value="petrol">Petrol</option>
+                                <option value="diesel">Diesel</option>
+                                <option value="electric">Electric</option>
+                                <option value="hybrid">Hybrid</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="seatingFilterCars" style="width: auto; min-width: 130px;">
+                                <option value="">All Seating</option>
+                                <option value="4">4 Seater</option>
+                                <option value="5">5 Seater</option>
+                                <option value="7">7 Seater</option>
+                                <option value="8">8+ Seater</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="dateFilterCars" style="width: auto; min-width: 130px;">
+                                <option value="">All Dates</option>
+                                <option value="today">Today</option>
+                                <option value="week">Last 7 Days</option>
+                                <option value="month">Last 30 Days</option>
+                                <option value="year">Last Year</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersCars">
+                                <i class="bi bi-x-circle me-1"></i>Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="table-responsive">
                     <table id="carsTable" class="table table-hover">
                         <thead>
@@ -246,65 +290,69 @@
 
     @push('scripts')
         <script>
-            $(document).ready(function () {
-                // Custom filter functions
-                var statusFilter = '';
-                var fuelTypeFilter = '';
-                var seatingFilter = '';
-                var dateRangeFilter = '';
+            // Global filter values
+            var carsStatusFilter = '';
+            var carsFuelFilter = '';
+            var carsSeatingFilter = '';
+            var carsDateFilter = '';
 
-                $.fn.dataTable.ext.search.push(
-                    function (settings, data, dataIndex) {
-                        if (settings.nTable.id !== 'carsTable') {
-                            return true;
-                        }
+            // Custom filtering function
+            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                // Only apply to carsTable
+                if (settings.nTable.id !== 'carsTable') {
+                    return true;
+                }
 
-                        var row = $('#carsTable').DataTable().row(dataIndex).node();
-                        var status = $(row).data('status');
-                        var fuelType = $(row).data('fuel-type');
-                        var seating = $(row).data('seating');
-                        var createdDate = $(row).data('created-date');
+                var $row = $(settings.aoData[dataIndex].nTr);
+                var status = $row.attr('data-status') || '';
+                var fuelType = $row.attr('data-fuel-type') || '';
+                var seating = $row.attr('data-seating') || '';
+                var createdDate = $row.attr('data-created-date') || '';
 
-                        // Status filter
-                        if (statusFilter !== '' && statusFilter !== 'all' && status !== statusFilter) {
-                            return false;
-                        }
+                // Status filter
+                if (carsStatusFilter && status !== carsStatusFilter) {
+                    return false;
+                }
 
-                        // Fuel type filter
-                        if (fuelTypeFilter !== '' && fuelTypeFilter !== 'all' && fuelType !== fuelTypeFilter) {
-                            return false;
-                        }
+                // Fuel type filter
+                if (carsFuelFilter && fuelType !== carsFuelFilter) {
+                    return false;
+                }
 
-                        // Seating filter
-                        if (seatingFilter !== '' && seatingFilter !== 'all' && seating !== seatingFilter) {
-                            return false;
-                        }
-
-                        // Date range filter
-                        if (dateRangeFilter !== '' && dateRangeFilter !== 'all' && createdDate) {
-                            var rowDate = new Date(createdDate);
-                            var today = new Date();
-                            today.setHours(0, 0, 0, 0);
-                            rowDate.setHours(0, 0, 0, 0);
-                            var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
-
-                            if (dateRangeFilter === 'today' && daysDiff !== 0) return false;
-                            if (dateRangeFilter === 'week' && daysDiff > 7) return false;
-                            if (dateRangeFilter === 'month' && daysDiff > 30) return false;
-                            if (dateRangeFilter === 'year' && daysDiff > 365) return false;
-                        }
-
-                        return true;
+                // Seating filter
+                if (carsSeatingFilter) {
+                    if (carsSeatingFilter === '8') {
+                        if (parseInt(seating) < 8) return false;
+                    } else if (seating !== carsSeatingFilter) {
+                        return false;
                     }
-                );
+                }
 
+                // Date filter
+                if (carsDateFilter && createdDate) {
+                    var rowDate = new Date(createdDate);
+                    var today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    rowDate.setHours(0, 0, 0, 0);
+                    var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+
+                    if (carsDateFilter === 'today' && daysDiff !== 0) return false;
+                    if (carsDateFilter === 'week' && daysDiff > 7) return false;
+                    if (carsDateFilter === 'month' && daysDiff > 30) return false;
+                    if (carsDateFilter === 'year' && daysDiff > 365) return false;
+                }
+
+                return true;
+            });
+
+            $(document).ready(function () {
                 // Initialize DataTable
                 var table = $('#carsTable').DataTable({
                     pageLength: 15,
                     lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
                     order: [[4, 'desc']], // Sort by Year
                     columnDefs: [
-                        { orderable: false, targets: [0, 11] } // Disable sorting on Image and Actions
+                        { orderable: false, targets: [0, -1] } // Disable sorting on Image and Actions
                     ],
                     language: {
                         search: "",
@@ -320,70 +368,44 @@
                             previous: "<i class='bi bi-chevron-left'></i>"
                         }
                     },
-                    dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-                    initComplete: function () {
-                        // Add multiple filter dropdowns
-                        var filterHtml = `
-                        <div class="d-flex gap-2 flex-wrap">
-                            <select class="table-filter-dropdown" id="statusFilter">
-                                <option value="all">All Status</option>
-                                <option value="available">Available</option>
-                                <option value="rented">Rented</option>
-                                <option value="repair">Repair</option>
-                                <option value="sold">Sold</option>
-                                <option value="rent_to_buy">Rent To Buy</option>
-                            </select>
-                            <select class="table-filter-dropdown" id="fuelTypeFilter">
-                                <option value="all">All Fuel Types</option>
-                                <option value="petrol">Petrol</option>
-                                <option value="diesel">Diesel</option>
-                                <option value="electric">Electric</option>
-                                <option value="hybrid">Hybrid</option>
-                            </select>
-                            <select class="table-filter-dropdown" id="seatingFilter">
-                                <option value="all">All Seating</option>
-                                <option value="4">4 Seater</option>
-                                <option value="5">5 Seater</option>
-                                <option value="7">7 Seater</option>
-                                <option value="8">8+ Seater</option>
-                            </select>
-                        </div>
-                    `;
-                        $('#filterDropdownContainer').html(filterHtml);
+                    dom: '<"row mb-3"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>'
+                });
 
-                        // Status filter
-                        $('#statusFilter').on('change', function () {
-                            statusFilter = $(this).val();
-                            table.draw();
-                        });
+                // Status Filter
+                $('#statusFilterCars').on('change', function () {
+                    carsStatusFilter = $(this).val();
+                    table.draw();
+                });
 
-                        // Fuel type filter
-                        $('#fuelTypeFilter').on('change', function () {
-                            fuelTypeFilter = $(this).val();
-                            table.draw();
-                        });
+                // Fuel Type Filter
+                $('#fuelTypeFilterCars').on('change', function () {
+                    carsFuelFilter = $(this).val();
+                    table.draw();
+                });
 
-                        // Seating filter
-                        $('#seatingFilter').on('change', function () {
-                            seatingFilter = $(this).val();
-                            table.draw();
-                        });
+                // Seating Filter
+                $('#seatingFilterCars').on('change', function () {
+                    carsSeatingFilter = $(this).val();
+                    table.draw();
+                });
 
-                        // Date range filter
-                        var dateFilterHtml = '<select class="table-filter-dropdown" id="dateRangeFilter">' +
-                            '<option value="all">All Dates</option>' +
-                            '<option value="today">Today</option>' +
-                            '<option value="week">Last 7 Days</option>' +
-                            '<option value="month">Last 30 Days</option>' +
-                            '<option value="year">Last Year</option>' +
-                            '</select>';
-                        $('#filterDropdownContainer').append(dateFilterHtml);
+                // Date Filter
+                $('#dateFilterCars').on('change', function () {
+                    carsDateFilter = $(this).val();
+                    table.draw();
+                });
 
-                        $('#dateRangeFilter').on('change', function () {
-                            dateRangeFilter = $(this).val();
-                            table.draw();
-                        });
-                    }
+                // Clear all filters
+                $('#clearFiltersCars').on('click', function () {
+                    carsStatusFilter = '';
+                    carsFuelFilter = '';
+                    carsSeatingFilter = '';
+                    carsDateFilter = '';
+                    $('#statusFilterCars').val('');
+                    $('#fuelTypeFilterCars').val('');
+                    $('#seatingFilterCars').val('');
+                    $('#dateFilterCars').val('');
+                    table.draw();
                 });
             });
 
