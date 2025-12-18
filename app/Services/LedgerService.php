@@ -636,19 +636,24 @@ class LedgerService
         
         // OPTIMIZED: Pre-fetch all payment totals for invoices in a single query
         $invoiceIds = $invoices->pluck('id')->toArray();
-        $paymentTotals = [];
+        $cashPaidTotals = [];
         $rightOffTotals = [];
-        
+
         if (!empty($invoiceIds)) {
-            $paymentTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
+            // IMPORTANT: Use base_amount + fine_amount + challan_amount for CASH PAID
+            // Do NOT use total_amount because it subtracts right_off_amount
+            // Cash Paid = base_amount + fine_amount + challan_amount (actual cash received)
+            $cashPaidTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
                 ->where('status', 'paid')
-                ->selectRaw('invoice_id, SUM(total_amount) as total_paid')
+                ->selectRaw('invoice_id, SUM(COALESCE(base_amount, 0) + COALESCE(fine_amount, 0) + COALESCE(challan_amount, 0)) as total_cash_paid')
                 ->groupBy('invoice_id')
-                ->pluck('total_paid', 'invoice_id')
+                ->pluck('total_cash_paid', 'invoice_id')
                 ->toArray();
-            
+
+            // Right-off amounts are stored separately
             $rightOffTotals = \App\Models\DriverPayment::whereIn('invoice_id', $invoiceIds)
-                ->selectRaw('invoice_id, SUM(right_off_amount) as total_right_off')
+                ->where('status', 'paid')
+                ->selectRaw('invoice_id, SUM(COALESCE(right_off_amount, 0)) as total_right_off')
                 ->groupBy('invoice_id')
                 ->pluck('total_right_off', 'invoice_id')
                 ->toArray();
@@ -740,50 +745,105 @@ class LedgerService
 
         foreach ($invoices as $invoice) {
             // OPTIMIZED: Don't refresh - use eager loaded data
-            // Ensure invoice total includes all active penalties (use eager loaded penalties)
-            $activePenaltyTotal = $invoice->penalties
-                ->where('is_waived', false)
-                ->sum(function ($p) {
-                    return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
-                });
+            // IMPORTANT: Get ALL penalties (including waived) for invoice total calculation
+            // Waived penalties should still be included in invoice total, but their right-off is tracked separately
+            $allPenalties = $invoice->penalties;
+            
+            // Calculate TOTAL penalty amount (ALL penalties, original amounts, including waived)
+            // This is used for invoice total calculation
+            $allPenaltyTotal = $allPenalties->sum(function ($p) {
+                return (float)$p->amount;
+            });
+            
+            // Calculate TOTAL penalty right-off (from all penalties, including waived)
+            $allPenaltyRightOff = $allPenalties->sum(function ($p) {
+                return (float)($p->right_off_amount ?? 0);
+            });
+            
+            // Active penalties (non-waived) for unpaid calculation only
+            $activePenalties = $invoice->penalties->where('is_waived', false);
+            $activePenaltyTotal = $activePenalties->sum(function ($p) {
+                return (float)$p->amount;
+            });
+            $activePenaltyRightOff = $activePenalties->sum(function ($p) {
+                return (float)($p->right_off_amount ?? 0);
+            });
+            
+            // Build penalty details list with type, original amount, and right-off
+            // Include ALL penalties (both active and waived) for display
+            $penaltyDetails = [];
+            foreach ($allPenalties as $penalty) {
+                $penaltyType = $penalty->penalty_type ?? 'manual';
+                $penaltyLabel = match($penaltyType) {
+                    'mileage' => 'Mileage Penalty',
+                    'late_fee' => 'Late Fee Penalty',
+                    default => 'Penalty',
+                };
+                // Also check reason for mileage keyword
+                if (stripos($penalty->reason ?? '', 'mileage') !== false || stripos($penalty->reason ?? '', 'extra mile') !== false) {
+                    $penaltyLabel = 'Mileage Penalty';
+                }
+                // Check reason for late fee keyword
+                if (stripos($penalty->reason ?? '', 'late fee') !== false || stripos($penalty->reason ?? '', 'overdue') !== false) {
+                    $penaltyLabel = 'Late Fee Penalty';
+                }
+                $penaltyDetails[] = [
+                    'type' => $penaltyType,
+                    'label' => $penaltyLabel,
+                    'amount' => (float)$penalty->amount, // Show ORIGINAL amount
+                    'right_off' => (float)($penalty->right_off_amount ?? 0),
+                    'effective' => max(0, (float)$penalty->amount - (float)($penalty->right_off_amount ?? 0)),
+                    'reason' => $penalty->reason,
+                    'is_waived' => (bool)$penalty->is_waived,
+                ];
+            }
+            
+            // IMPORTANT: Invoice total = subtotal + tax + ALL penalties (including waived) - discount
+            // This is the FULL amount that was originally owed
             $expectedTotal = (float)$invoice->subtotal 
                 + (float)($invoice->tax ?? 0) 
-                + $activePenaltyTotal 
+                + $allPenaltyTotal 
                 - (float)($invoice->discount ?? 0);
             
             // Use the higher of stored total or calculated total (to ensure penalties are included)
             $invoiceTotal = max((float)$invoice->total_amount, $expectedTotal);
             
             // OPTIMIZED: Use pre-fetched payment totals instead of querying
-            $totalPaidForInvoice = $paymentTotals[$invoice->id] ?? 0;
+            // This is the ACTUAL CASH received for this invoice (base + fine + challan)
+            $cashPaidForInvoice = $cashPaidTotals[$invoice->id] ?? 0;
             
-            // OPTIMIZED: Use pre-fetched right-off totals
-            $totalRightOffForInvoice = $rightOffTotals[$invoice->id] ?? 0;
+            // OPTIMIZED: Use pre-fetched right-off totals from payments
+            // This is the RIGHT-OFF amount applied during payment
+            $paymentRightOff = $rightOffTotals[$invoice->id] ?? 0;
             
-            // Also consider invoice-level right-off
-            $invoiceRightOff = (float)($invoice->right_off_amount ?? 0);
+            // IMPORTANT: Right-off is stored in multiple places but should only be counted ONCE
+            // Priority: Use payment right-off as the source of truth
+            // If no payment right-off, fall back to penalty right-offs or invoice right-off
+            $invoiceLevelRightOff = (float)($invoice->right_off_amount ?? 0);
             
-            // Total settled = paid + all right-offs
-            $totalSettled = $totalPaidForInvoice + $totalRightOffForInvoice + $invoiceRightOff;
+            // Use the MAXIMUM of different right-off sources to avoid double counting
+            // Right-off is typically applied via payment, which updates both penalty and invoice records
+            $totalRightOff = max($paymentRightOff, $allPenaltyRightOff, $invoiceLevelRightOff);
+            
+            // Total settled = cash paid + right-off
+            $totalSettled = $cashPaidForInvoice + $totalRightOff;
 
-            // Calculate unpaid amount (includes any unpaid penalties, minus right-offs)
+            // Calculate unpaid amount = invoice_total - total_settled
             $unpaidForInvoice = max(0, $invoiceTotal - $totalSettled);
             
-            // Calculate unpaid penalty portion
-            // Unpaid penalty = total penalty - (paid amount that covers penalty)
-            // If driver paid base amount (subtotal) but not penalty, the entire penalty is unpaid
+            // Calculate unpaid penalty portion (only for active/non-waived penalties)
             $invoiceSubtotal = (float)($invoice->subtotal ?? 0) + (float)($invoice->tax ?? 0) - (float)($invoice->discount ?? 0);
             $unpaidPenalty = 0;
             
             if ($activePenaltyTotal > 0) {
-                // If total paid is less than subtotal, entire penalty is unpaid
-                // If total paid covers subtotal but not penalty, calculate remaining penalty
-                if ($totalPaidForInvoice <= $invoiceSubtotal) {
-                    $unpaidPenalty = $activePenaltyTotal; // Entire penalty is unpaid
+                // If total settled is less than subtotal, entire active penalty is unpaid
+                if ($totalSettled <= $invoiceSubtotal) {
+                    $unpaidPenalty = max(0, $activePenaltyTotal - $activePenaltyRightOff);
                 } else {
-                    // Paid amount covers part or all of penalty
-                    $paidTowardsPenalty = $totalPaidForInvoice - $invoiceSubtotal;
-                    $unpaidPenalty = max(0, $activePenaltyTotal - $paidTowardsPenalty);
+                    // Settled amount covers part or all of penalty
+                    $settledTowardsPenalty = $totalSettled - $invoiceSubtotal;
+                    $remainingPenalty = max(0, $activePenaltyTotal - $activePenaltyRightOff);
+                    $unpaidPenalty = max(0, $remainingPenalty - $settledTowardsPenalty);
                 }
             }
 
@@ -844,6 +904,14 @@ class LedgerService
             $rowCredit = 0;
             $rowDate = $invoice->invoice_date;
 
+            // Cash paid for this invoice (actual cash received, not including right-off)
+            // This is what should be shown in the "Paid" column
+            // If unpaid = 0, cash paid = invoice_total - right_off
+            // Otherwise, cash paid = actual payment amounts
+            $displayPaidAmount = ($unpaidForInvoice == 0) 
+                ? max(0, $invoiceTotal - $totalRightOff) 
+                : $cashPaidForInvoice;
+            
             $rows[] = [
                 'date' => $rowDate,
                 'description' => $description,
@@ -859,11 +927,16 @@ class LedgerService
                 'unpaid_amount' => $runningUnpaidAmount,
                 'balance' => $runningBalance,
                 'invoice_status' => $invoice->status,
-                'penalty' => $activePenaltyTotal,
+                'penalty' => $allPenaltyTotal,
+                'penalty_details' => $penaltyDetails,
                 'unpaid_penalty' => $unpaidPenalty,
                 'unpaid_for_invoice' => $unpaidForInvoice,
-                'paid_for_invoice' => $totalPaidForInvoice,
+                'cash_paid_for_invoice' => $cashPaidForInvoice,
+                'display_paid_for_invoice' => $displayPaidAmount,
+                'right_off_for_invoice' => $totalRightOff,
+                'total_settled_for_invoice' => $totalSettled,
                 'invoice_subtotal' => (float)$invoice->subtotal,
+                'invoice_total' => $invoiceTotal,
             ];
         }
 
@@ -874,7 +947,11 @@ class LedgerService
 
         foreach ($payments as $payment) {
             // Show all payments as separate rows, even if they are linked to an invoice
-            $runningPaidAmount += $payment->total_amount;
+            // Use actual cash paid (base + fine + challan), NOT total_amount which subtracts right_off
+            $paymentCashAmount = (float)($payment->base_amount ?? 0) 
+                + (float)($payment->fine_amount ?? 0) 
+                + (float)($payment->challan_amount ?? 0);
+            $runningPaidAmount += $paymentCashAmount;
 
             // IMPORTANT: Security Deposit should NOT increase by payment amount
             // Payment goes towards invoice, NOT to security deposit pool
@@ -888,24 +965,35 @@ class LedgerService
             // Unpaid amount (regardless of invoice status) should be deducted from Security Deposit
             // IMPORTANT: Right-off amounts are treated as "settled" and do NOT count as unpaid
             foreach ($invoices as $inv) {
-                // OPTIMIZED: Use eager loaded penalties instead of querying
-                $activePenaltyForInv = $inv->penalties
-                    ->where('is_waived', false)
-                    ->sum(function ($p) {
-                        return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
-                    });
+                // Get ALL penalties (including waived) for invoice total calculation
+                $allPenaltiesForInv = $inv->penalties;
+                
+                // Calculate ALL penalty total (including waived)
+                $allPenaltyForInv = $allPenaltiesForInv->sum(function ($p) {
+                    return (float)$p->amount;
+                });
+                
+                // Calculate ALL penalty right-off
+                $allPenaltyRightOffForInv = $allPenaltiesForInv->sum(function ($p) {
+                    return (float)($p->right_off_amount ?? 0);
+                });
+                
+                // Invoice total = subtotal + tax + ALL penalties (including waived) - discount
                 $invTotal = max((float)$inv->total_amount, 
-                    (float)$inv->subtotal + (float)($inv->tax ?? 0) + $activePenaltyForInv - (float)($inv->discount ?? 0));
+                    (float)$inv->subtotal + (float)($inv->tax ?? 0) + $allPenaltyForInv - (float)($inv->discount ?? 0));
                 
-                // OPTIMIZED: Use pre-fetched payment totals
-                $paidForInv = $paymentTotals[$inv->id] ?? 0;
+                // OPTIMIZED: Use pre-fetched cash paid totals (base + fine + challan)
+                $cashPaidForInv = $cashPaidTotals[$inv->id] ?? 0;
                 
-                // OPTIMIZED: Use pre-fetched right-off totals
-                $rightOffForInv = $rightOffTotals[$inv->id] ?? 0;
-                $invoiceRightOff = (float)($inv->right_off_amount ?? 0);
+                // OPTIMIZED: Use pre-fetched right-off totals from payments
+                $paymentRightOffForInv = $rightOffTotals[$inv->id] ?? 0;
+                $invLevelRightOff = (float)($inv->right_off_amount ?? 0);
                 
-                // Total settled = paid + right-offs
-                $totalSettledForInv = $paidForInv + $rightOffForInv + $invoiceRightOff;
+                // Total right-off = max of penalty right-offs or payment right-offs (avoid double counting)
+                $totalRightOffForInv = max($allPenaltyRightOffForInv, $paymentRightOffForInv, $invLevelRightOff);
+                
+                // Total settled = cash paid + right-offs
+                $totalSettledForInv = $cashPaidForInv + $totalRightOffForInv;
                 
                 $unpaidForInv = max(0, $invTotal - $totalSettledForInv);
 
@@ -960,6 +1048,14 @@ class LedgerService
                 $periodDisplay = $paymentWeek;
             }
 
+            // Calculate ACTUAL cash paid (base + fine + challan, NOT total_amount which subtracts right_off)
+            $actualCashPaid = (float)($payment->base_amount ?? 0) 
+                + (float)($payment->fine_amount ?? 0) 
+                + (float)($payment->challan_amount ?? 0);
+            
+            // Right-off amount
+            $paymentRightOff = (float)($payment->right_off_amount ?? 0);
+            
             $rows[] = [
                 'date' => $payment->payment_date,
                 'description' => 'Payment ' . $payment->payment_number,
@@ -967,13 +1063,15 @@ class LedgerService
                 'car_info' => $booking->car ? $booking->car->make_model . ' - ' . $booking->car->registration_number : 'N/A',
                 'period' => 'Payment',
                 'period_dates' => $periodDisplay,
-                'amount' => $payment->total_amount,
+                'amount' => $actualCashPaid,  // Show actual cash paid (£150), NOT total_amount (£100)
                 'debit' => 0,
-                'credit' => $payment->total_amount,
+                'credit' => $actualCashPaid,
                 'base_amount' => $payment->base_amount,
+                'cash_paid' => $actualCashPaid,
                 'penalty_amount' => $payment->penalty_amount ?? 0,
-                'right_off_amount' => $payment->right_off_amount ?? 0,
+                'right_off_amount' => $paymentRightOff,
                 'right_off_reason' => $payment->right_off_reason ?? null,
+                'total_applied' => $actualCashPaid + $paymentRightOff,  // Total applied to invoice (£200)
                 'security_deposit' => $runningSecurityDeposit,
                 'paid_amount' => $runningPaidAmount,
                 'unpaid_amount' => $runningUnpaidAmount,

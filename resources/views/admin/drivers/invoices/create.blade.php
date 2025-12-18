@@ -382,7 +382,7 @@ function toggleVATField() {
     calculateTotal();
 }
 
-// Load booking info to get weekly mileage limit
+// Load booking info to get weekly mileage limit AND auto-fill car/rent
 function loadBookingInfo() {
     const driverId = $('#driver_id').val();
     const carId = $('#car_id').val();
@@ -395,15 +395,34 @@ function loadBookingInfo() {
             method: 'GET',
             data: { car_id: carId },
             success: function(response) {
-                if (response.booking && response.booking.weekly_mileage_limit) {
-                    $('#mileageLimitInfo').show();
-                    $('#mileageLimitText').text('Weekly Limit: ' + response.booking.weekly_mileage_limit + ' miles');
-                    // Store limit for penalty calculation
-                    $('#weekly_mileage').data('limit', response.booking.weekly_mileage_limit);
+                if (response.booking) {
+                    // Auto-fill car if not already selected
+                    if (!carId && response.booking.car_id) {
+                        $('#car_id').val(response.booking.car_id).trigger('change.select2');
+                    }
                     
-                    // Immediately calculate penalty if mileage is already entered
-                    const currentMileage = parseFloat($('#weekly_mileage').val()) || 0;
-                    if (currentMileage > 0) {
+                    // Auto-fill rent amount (charge_amount) in subtotal field
+                    if (response.booking.charge_amount && !$('#subtotal').val()) {
+                        $('#subtotal').val(parseFloat(response.booking.charge_amount).toFixed(2));
+                        calculateTotal();
+                    }
+                    
+                    // Handle weekly mileage limit
+                    if (response.booking.weekly_mileage_limit) {
+                        $('#mileageLimitInfo').show();
+                        $('#mileageLimitText').text('Weekly Limit: ' + response.booking.weekly_mileage_limit + ' miles');
+                        // Store limit for penalty calculation
+                        $('#weekly_mileage').data('limit', response.booking.weekly_mileage_limit);
+                        
+                        // Immediately calculate penalty if mileage is already entered
+                        const currentMileage = parseFloat($('#weekly_mileage').val()) || 0;
+                        if (currentMileage > 0) {
+                            calculateMileagePenalty();
+                        }
+                    } else {
+                        $('#mileageLimitInfo').hide();
+                        $('#mileageLimitText').text('');
+                        $('#weekly_mileage').data('limit', 0);
                         calculateMileagePenalty();
                     }
                 } else {

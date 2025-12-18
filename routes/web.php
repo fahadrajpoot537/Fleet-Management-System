@@ -48,7 +48,6 @@ Route::post('/login', function (\Illuminate\Http\Request $request) {
     $credentials = $request->validate([
         'email' => ['required', 'string', 'email', 'max:255'],
         'password' => ['required', 'string', 'min:8', 'max:255'],
-        'remember' => ['nullable', 'boolean'],
     ], [
         'email.email' => 'Please enter a valid email address.',
         'email.required' => 'Email address is required.',
@@ -169,6 +168,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [App\Http\Controllers\NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [App\Http\Controllers\NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+    
+    // Global Search
+    Route::get('/search', [App\Http\Controllers\SearchController::class, 'search'])->name('search');
 });
 
 /*
@@ -254,6 +256,19 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
             Route::put('/{id}', [App\Http\Controllers\CarExpenseController::class, 'update'])->name('update');
             Route::delete('/{id}', [App\Http\Controllers\CarExpenseController::class, 'destroy'])->name('destroy');
         });
+    });
+
+    // Website Cars Management (Cars for external websites)
+    Route::prefix('website-cars')->name('website-cars.')->group(function () {
+        Route::get('/', [App\Http\Controllers\WebsiteCarController::class, 'index'])->name('index');
+        Route::get('/create', [App\Http\Controllers\WebsiteCarController::class, 'create'])->name('create');
+        Route::post('/', [App\Http\Controllers\WebsiteCarController::class, 'store'])->name('store');
+        Route::get('/{websiteCar}', [App\Http\Controllers\WebsiteCarController::class, 'show'])->name('show');
+        Route::get('/{websiteCar}/edit', [App\Http\Controllers\WebsiteCarController::class, 'edit'])->name('edit');
+        Route::put('/{websiteCar}', [App\Http\Controllers\WebsiteCarController::class, 'update'])->name('update');
+        Route::delete('/{websiteCar}', [App\Http\Controllers\WebsiteCarController::class, 'destroy'])->name('destroy');
+        Route::post('/{websiteCar}/toggle-status', [App\Http\Controllers\WebsiteCarController::class, 'toggleStatus'])->name('toggle-status');
+        Route::post('/{websiteCar}/delete-gallery-image', [App\Http\Controllers\WebsiteCarController::class, 'deleteGalleryImage'])->name('delete-gallery-image');
     });
 
     // Driver Management

@@ -181,5 +181,50 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Car data for auto-fill
+    const carData = {
+        @foreach($availableCars as $availableCar)
+            {{ $availableCar->id }}: {
+                rentPrice: {{ $availableCar->rent_price ?? 0 }},
+                chargeType: '{{ $availableCar->charge_type ?? 'weekly' }}'
+            },
+        @endforeach
+    };
+    
+    const carSelect = document.getElementById('car_id');
+    const chargeTypeSelect = document.getElementById('charge_type');
+    const chargeAmountInput = document.getElementById('charge_amount');
+    
+    if (carSelect && chargeTypeSelect && chargeAmountInput) {
+        carSelect.addEventListener('change', function() {
+            const carId = this.value;
+            
+            if (carId && carData[carId]) {
+                const car = carData[carId];
+                
+                // Auto-fill charge type
+                if (car.chargeType) {
+                    chargeTypeSelect.value = car.chargeType;
+                }
+                
+                // Auto-fill rent price
+                if (car.rentPrice > 0) {
+                    chargeAmountInput.value = car.rentPrice.toFixed(2);
+                }
+            }
+        });
+        
+        // Trigger on page load if car is pre-selected
+        if (carSelect.value) {
+            carSelect.dispatchEvent(new Event('change'));
+        }
+    }
+});
+</script>
+@endpush
 @endsection
 

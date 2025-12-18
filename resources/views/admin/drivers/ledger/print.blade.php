@@ -235,9 +235,23 @@
                             @if(isset($row['penalty_amount']) && $row['penalty_amount'] > 0)
                                 <br><small style="color: #dc3545;">Penalty: £{{ number_format($row['penalty_amount'], 2) }}</small>
                             @endif
-                            @if(isset($row['penalty']) && $row['penalty'] > 0)
+                            @if(isset($row['penalty_details']) && count($row['penalty_details']) > 0)
+                                @foreach($row['penalty_details'] as $penaltyDetail)
+                                    <br><small style="color: #e67e22;">
+                                        {{ $penaltyDetail['label'] }}: £{{ number_format($penaltyDetail['amount'], 2) }}
+                                        @if($penaltyDetail['reason'])
+                                            <span style="color: #666;">({{ Str::limit($penaltyDetail['reason'], 40) }})</span>
+                                        @endif
+                                    </small>
+                                @endforeach
+                                @if(isset($row['unpaid_penalty']) && $row['unpaid_penalty'] > 0)
+                                    <br><small style="color: #dc3545; font-weight: bold;">
+                                        Unpaid Penalties: £{{ number_format($row['unpaid_penalty'], 2) }}
+                                    </small>
+                                @endif
+                            @elseif(isset($row['penalty']) && $row['penalty'] > 0)
                                 <br><small style="color: #e67e22;">
-                                    Late Fee Penalty: £{{ number_format($row['penalty'], 2) }}
+                                    Penalty: £{{ number_format($row['penalty'], 2) }}
                                     @if(isset($row['unpaid_penalty']) && $row['unpaid_penalty'] > 0)
                                         <span style="color: #dc3545; font-weight: bold;">(Unpaid: £{{ number_format($row['unpaid_penalty'], 2) }})</span>
                                     @endif
@@ -249,13 +263,30 @@
                                     <span style="background: #dc3545; color: white; padding: 1px 4px; border-radius: 3px; font-size: 8px;">DEDUCTED FROM SECURITY</span>
                                 </small>
                             @endif
-                            @if(isset($row['invoice_subtotal']))
+                            @if(isset($row['invoice_subtotal']) || isset($row['invoice_total']))
                                 <br><small style="color: #666;">
-                                    Base: £{{ number_format($row['invoice_subtotal'], 2) }}
-                                    @if(isset($row['paid_for_invoice']) && $row['paid_for_invoice'] > 0)
-                                        | Paid: £{{ number_format($row['paid_for_invoice'], 2) }}
+                                    Base Rent: £{{ number_format($row['invoice_subtotal'] ?? 0, 2) }}
+                                    @if(isset($row['penalty']) && $row['penalty'] > 0)
+                                        | Penalties: £{{ number_format($row['penalty'], 2) }}
                                     @endif
                                 </small>
+                                <br><small style="color: #0066cc; font-weight: bold;">
+                                    📋 Total Invoice: £{{ number_format($row['invoice_total'] ?? $row['invoice_subtotal'] ?? 0, 2) }}
+                                </small>
+                                @php
+                                    // Show cash paid amount
+                                    $cashPaid = $row['display_paid_for_invoice'] ?? $row['cash_paid_for_invoice'] ?? 0;
+                                    // Fallback: if unpaid is 0, paid = total - right_off
+                                    if ($cashPaid == 0 && ($row['unpaid_for_invoice'] ?? 0) == 0) {
+                                        $cashPaid = ($row['invoice_total'] ?? 0) - ($row['right_off_for_invoice'] ?? 0);
+                                    }
+                                @endphp
+                                @if($cashPaid > 0)
+                                    <br><small style="color: #28a745;">
+                                        💵 Cash Paid: £{{ number_format($cashPaid, 2) }}
+                                    </small>
+                                @endif
+                                {{-- Right Off is shown only in Payment row, not in Invoice row --}}
                             @endif
                             @if(isset($row['invoice_status']))
                                 <br><small>
@@ -300,7 +331,8 @@
                             @endif
                         </td>
                         <td class="text-end">
-                            @if(isset($row['right_off_amount']) && $row['right_off_amount'] > 0)
+                            {{-- Right Off only shows for Payment rows, not Invoice rows --}}
+                            @if(isset($row['right_off_amount']) && $row['right_off_amount'] > 0 && $row['category'] == 'Payment')
                                 <span style="color: #e67e22; font-weight: 600;" title="{{ $row['right_off_reason'] ?? 'Written off' }}">£{{ number_format($row['right_off_amount'], 2) }}</span>
                             @else
                                 <span style="color: #999;">-</span>

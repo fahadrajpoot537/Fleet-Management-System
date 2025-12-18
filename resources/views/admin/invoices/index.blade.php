@@ -106,6 +106,35 @@
                     </div>
                 @endif
 
+                <!-- Filter Section -->
+                <div class="row mb-3" id="invoicesFilterSection">
+                    <div class="col-12">
+                        <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                            <div class="d-flex align-items-center">
+                                <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                                <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                            </div>
+                            <select class="form-select form-select-sm" id="statusFilterInvoices" style="width: auto; min-width: 130px;">
+                                <option value="">All Status</option>
+                                <option value="draft">Draft</option>
+                                <option value="sent">Sent</option>
+                                <option value="paid">Paid</option>
+                                <option value="overdue">Overdue</option>
+                            </select>
+                            <select class="form-select form-select-sm" id="dateFilterInvoices" style="width: auto; min-width: 130px;">
+                                <option value="">All Dates</option>
+                                <option value="today">Today</option>
+                                <option value="week">Last 7 Days</option>
+                                <option value="month">Last 30 Days</option>
+                                <option value="year">Last Year</option>
+                            </select>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersInvoices">
+                                <i class="bi bi-x-circle me-1"></i>Clear
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="table-responsive">
                     <table id="invoicesTable" class="table table-hover">
                         <thead>
@@ -419,32 +448,76 @@
         <!-- Select2 JS -->
         <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
         <script>
+            // Global filter variables for invoices
+            var invoicesStatusFilter = '';
+            var invoicesDateFilter = '';
+            
+            $.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+                if (settings.nTable.id !== 'invoicesTable') return true;
+                
+                var $row = $(settings.aoData[dataIndex].nTr);
+                var status = $row.attr('data-status') || '';
+                var invoiceDate = $row.attr('data-invoice-date') || '';
+                
+                // Status filter
+                if (invoicesStatusFilter && status !== invoicesStatusFilter) return false;
+                
+                // Date filter
+                if (invoicesDateFilter && invoiceDate) {
+                    var rowDate = new Date(invoiceDate);
+                    var today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+                    
+                    if (invoicesDateFilter === 'today' && daysDiff !== 0) return false;
+                    if (invoicesDateFilter === 'week' && daysDiff > 7) return false;
+                    if (invoicesDateFilter === 'month' && daysDiff > 30) return false;
+                    if (invoicesDateFilter === 'year' && daysDiff > 365) return false;
+                }
+                
+                return true;
+            });
+            
             $(document).ready(function () {
-                // Initialize DataTable
                 var table = $('#invoicesTable').DataTable({
                     pageLength: 15,
                     lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-                    order: [[3, 'desc']], // Sort by Invoice Date
+                    order: [[3, 'desc']],
                     columnDefs: [
-                        { orderable: false, targets: [7] }, // Disable sorting on Actions
+                        { orderable: false, targets: [7] },
                         { targets: '_all', className: 'text-nowrap' }
                     ],
                     language: {
                         search: "",
                         searchPlaceholder: "Search invoices...",
-                        lengthMenu: "Show _MENU_ entries",
-                        info: "Showing _START_ to _END_ of _TOTAL_ entries",
-                        infoEmpty: "No entries found",
-                        infoFiltered: "(filtered from _MAX_ total entries)",
+                        lengthMenu: "Show _MENU_",
+                        emptyTable: "No invoices found.",
                         paginate: {
                             first: "<i class='bi bi-chevron-double-left'></i>",
                             last: "<i class='bi bi-chevron-double-right'></i>",
                             next: "<i class='bi bi-chevron-right'></i>",
                             previous: "<i class='bi bi-chevron-left'></i>"
-                        },
-                        emptyTable: "No invoices found."
-                    },
-                    dom: '<"row mb-3"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>'
+                        }
+                    }
+                });
+                
+                // Filter event handlers
+                $('#statusFilterInvoices').on('change', function() {
+                    invoicesStatusFilter = $(this).val();
+                    table.draw();
+                });
+                
+                $('#dateFilterInvoices').on('change', function() {
+                    invoicesDateFilter = $(this).val();
+                    table.draw();
+                });
+                
+                $('#clearFiltersInvoices').on('click', function() {
+                    invoicesStatusFilter = '';
+                    invoicesDateFilter = '';
+                    $('#statusFilterInvoices').val('');
+                    $('#dateFilterInvoices').val('');
+                    table.draw();
                 });
 
                 // Initialize Select2 when modal is shown

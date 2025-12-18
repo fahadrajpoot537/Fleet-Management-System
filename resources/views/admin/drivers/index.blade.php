@@ -31,6 +31,33 @@
                 </div>
             @endif
 
+            <!-- Filter Section -->
+            <div class="row mb-3" id="driversFilterSection">
+                <div class="col-12">
+                    <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                            <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                        </div>
+                        <select class="form-select form-select-sm" id="bookingFilterDrivers" style="width: auto; min-width: 150px;">
+                            <option value="">All Drivers</option>
+                            <option value="with-booking">With Booking</option>
+                            <option value="without-booking">Without Booking</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="dateFilterDrivers" style="width: auto; min-width: 130px;">
+                            <option value="">All Dates</option>
+                            <option value="today">Today</option>
+                            <option value="week">Last 7 Days</option>
+                            <option value="month">Last 30 Days</option>
+                            <option value="year">Last Year</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersDrivers">
+                            <i class="bi bi-x-circle me-1"></i>Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table id="driversTable" class="table table-hover">
                     <thead>
@@ -160,103 +187,80 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
-    // Custom filter functions
-    var bookingFilter = '';
-    var dateRangeFilter = '';
-    
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex) {
-            if (settings.nTable.id !== 'driversTable') {
-                return true;
-            }
-            
-            var row = $('#driversTable').DataTable().row(dataIndex).node();
-            var hasBooking = $(row).data('has-booking');
-            var createdDate = $(row).data('created-date');
-            
-            // Booking filter
-            if (bookingFilter !== '' && bookingFilter !== 'all') {
-                if (bookingFilter === 'with-booking' && hasBooking !== true) {
-                    return false;
-                } else if (bookingFilter === 'without-booking' && hasBooking !== false) {
-                    return false;
-                }
-            }
-            
-            // Date range filter
-            if (dateRangeFilter !== '' && dateRangeFilter !== 'all' && createdDate) {
-                var rowDate = new Date(createdDate);
-                var today = new Date();
-                today.setHours(0, 0, 0, 0);
-                rowDate.setHours(0, 0, 0, 0);
-                var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
-                
-                if (dateRangeFilter === 'today' && daysDiff !== 0) return false;
-                if (dateRangeFilter === 'week' && daysDiff > 7) return false;
-                if (dateRangeFilter === 'month' && daysDiff > 30) return false;
-                if (dateRangeFilter === 'year' && daysDiff > 365) return false;
-            }
-            
-            return true;
-        }
-    );
+// Global filter variables for drivers
+var driversBookingFilter = '';
+var driversDateFilter = '';
 
-    // Initialize DataTable
+// Custom filter function
+$.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (settings.nTable.id !== 'driversTable') return true;
+    
+    var $row = $(settings.aoData[dataIndex].nTr);
+    var hasBooking = $row.attr('data-has-booking') || '';
+    var createdDate = $row.attr('data-created-date') || '';
+    
+    // Booking filter
+    if (driversBookingFilter) {
+        if (driversBookingFilter === 'with-booking' && hasBooking !== 'true') return false;
+        if (driversBookingFilter === 'without-booking' && hasBooking !== 'false') return false;
+    }
+    
+    // Date filter
+    if (driversDateFilter && createdDate) {
+        var rowDate = new Date(createdDate);
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+        
+        if (driversDateFilter === 'today' && daysDiff !== 0) return false;
+        if (driversDateFilter === 'week' && daysDiff > 7) return false;
+        if (driversDateFilter === 'month' && daysDiff > 30) return false;
+        if (driversDateFilter === 'year' && daysDiff > 365) return false;
+    }
+    
+    return true;
+});
+
+$(document).ready(function() {
     var table = $('#driversTable').DataTable({
         pageLength: 15,
         lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-        order: [[1, 'asc']], // Sort by Name
+        order: [[1, 'asc']],
         columnDefs: [
-            { orderable: false, targets: [0, 9] }, // Disable sorting on Documents and Actions
-            { targets: '_all', className: 'text-nowrap' } // Single line for all columns
+            { orderable: false, targets: [0, 9] },
+            { targets: '_all', className: 'text-nowrap' }
         ],
         language: {
             search: "",
             searchPlaceholder: "Search drivers...",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ entries",
-            infoEmpty: "No entries found",
-            infoFiltered: "(filtered from _MAX_ total entries)",
+            lengthMenu: "Show _MENU_",
+            emptyTable: "No drivers found. Add your first driver to get started.",
             paginate: {
                 first: "<i class='bi bi-chevron-double-left'></i>",
                 last: "<i class='bi bi-chevron-double-right'></i>",
                 next: "<i class='bi bi-chevron-right'></i>",
                 previous: "<i class='bi bi-chevron-left'></i>"
-            },
-            emptyTable: "No drivers found. Add your first driver to get started."
-        },
-        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-        initComplete: function() {
-            // Add filter dropdowns
-            var filterContainer = $('#filterDropdownContainer');
-            filterContainer.html(
-                '<div class="d-flex gap-2 flex-wrap">' +
-                '<select class="table-filter-dropdown" id="bookingFilter">' +
-                '<option value="all">All Drivers</option>' +
-                '<option value="with-booking">With Booking</option>' +
-                '<option value="without-booking">Without Booking</option>' +
-                '</select>' +
-                '<select class="table-filter-dropdown" id="dateRangeFilter">' +
-                '<option value="all">All Dates</option>' +
-                '<option value="today">Today</option>' +
-                '<option value="week">Last 7 Days</option>' +
-                '<option value="month">Last 30 Days</option>' +
-                '<option value="year">Last Year</option>' +
-                '</select>' +
-                '</div>'
-            );
-            
-            $('#bookingFilter').on('change', function() {
-                bookingFilter = $(this).val();
-                table.draw();
-            });
-            
-            $('#dateRangeFilter').on('change', function() {
-                dateRangeFilter = $(this).val();
-                table.draw();
-            });
+            }
         }
+    });
+
+    // Filter event handlers
+    $('#bookingFilterDrivers').on('change', function() {
+        driversBookingFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#dateFilterDrivers').on('change', function() {
+        driversDateFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#clearFiltersDrivers').on('click', function() {
+        driversBookingFilter = '';
+        driversDateFilter = '';
+        $('#bookingFilterDrivers').val('');
+        $('#dateFilterDrivers').val('');
+        table.draw();
     });
 });
 </script>

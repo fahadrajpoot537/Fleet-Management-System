@@ -61,6 +61,15 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+            
+            // Spatie Laravel Backup - mysqldump path configuration
+            // For XAMPP on Windows, specify the full path to mysqldump
+            // For Linux/cPanel hosting, this can be left empty or removed
+            'dump' => [
+                'dump_binary_path' => env('MYSQLDUMP_PATH', 'C:\\xampp\\mysql\\bin'),
+                'use_single_transaction' => true,
+                'timeout' => 60 * 5, // 5 minutes timeout
+            ],
         ],
 
         'mariadb' => [

@@ -25,7 +25,13 @@ class SecurityHeaders
         $response->headers->set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
         
         // Content Security Policy
-        $csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self'; frame-ancestors 'self';";
+        $csp = "default-src 'self'; " .
+               "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://code.jquery.com https://cdn.datatables.net; " .
+               "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdn.datatables.net; " .
+               "img-src 'self' data: https:; " .
+               "font-src 'self' https://cdn.jsdelivr.net https://cdn.datatables.net; " .
+               "connect-src 'self' https://cdn.jsdelivr.net; " .
+               "frame-ancestors 'self';";
         $response->headers->set('Content-Security-Policy', $csp);
 
         // Remove server information

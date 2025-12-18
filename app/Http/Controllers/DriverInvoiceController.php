@@ -83,13 +83,22 @@ class DriverInvoiceController extends Controller
             ->when($carId, function ($query) use ($carId) {
                 return $query->where('car_id', $carId);
             })
+            ->with('car')
             ->first();
 
         if ($booking) {
             return response()->json([
                 'booking' => [
                     'id' => $booking->id,
+                    'car_id' => $booking->car_id,
+                    'charge_amount' => $booking->charge_amount,
+                    'charge_type' => $booking->charge_type,
                     'weekly_mileage_limit' => $booking->weekly_mileage_limit,
+                    'car' => $booking->car ? [
+                        'id' => $booking->car->id,
+                        'make_model' => $booking->car->make_model,
+                        'registration_number' => $booking->car->registration_number,
+                    ] : null,
                 ]
             ]);
         }

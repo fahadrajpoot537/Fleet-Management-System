@@ -30,6 +30,32 @@ class Kernel extends ConsoleKernel
         
         // 5. Process queued emails/notifications
         $schedule->command('queue:work --stop-when-empty')->everyFiveMinutes();
+        
+        // ============================================
+        // BACKUP SCHEDULED TASKS (Every 2 Days)
+        // ============================================
+        
+        // 6. Automatic backup using Spatie Laravel Backup
+        //    - Runs every 2 days at 2:00 AM
+        //    - Creates database backup (MySQL dump)
+        //    - Creates project files backup (ZIP)
+        //    - Stores in storage/app/ArrowCarHire/
+        $schedule->command('backup:run')
+            ->cron('0 2 */2 * *')  // Every 2 days at 2:00 AM
+            ->withoutOverlapping()
+            ->runInBackground();
+        
+        // 7. Cleanup old backups (runs after backup)
+        //    - Keeps backups according to cleanup strategy in config/backup.php
+        //    - Removes old backups to free up storage
+        $schedule->command('backup:clean')
+            ->cron('30 2 */2 * *')  // Every 2 days at 2:30 AM (after backup)
+            ->withoutOverlapping();
+        
+        // 8. Monitor backup health (weekly check)
+        $schedule->command('backup:monitor')
+            ->weekly()
+            ->at('03:00');
     }
 
     protected function commands()

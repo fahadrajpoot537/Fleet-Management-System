@@ -33,6 +33,34 @@
                 </div>
             @endif
 
+            <!-- Filter Section -->
+            <div class="row mb-3" id="usersFilterSection">
+                <div class="col-12">
+                    <div class="d-flex flex-wrap gap-2 align-items-center p-3 rounded" style="background-color: var(--sidebar-hover);">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-funnel me-2" style="color: var(--body-text);"></i>
+                            <span class="fw-medium me-3" style="color: var(--body-text);">Filters:</span>
+                        </div>
+                        <select class="form-select form-select-sm" id="roleFilterUsers" style="width: auto; min-width: 140px;">
+                            <option value="">All Roles</option>
+                            <option value="admin">Admin</option>
+                            <option value="manager">Manager</option>
+                            <option value="employee">Employee</option>
+                        </select>
+                        <select class="form-select form-select-sm" id="dateFilterUsers" style="width: auto; min-width: 130px;">
+                            <option value="">All Dates</option>
+                            <option value="today">Today</option>
+                            <option value="week">Last 7 Days</option>
+                            <option value="month">Last 30 Days</option>
+                            <option value="year">Last Year</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFiltersUsers">
+                            <i class="bi bi-x-circle me-1"></i>Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="table-responsive">
                 <table id="usersTable" class="table table-hover">
                     <thead>
@@ -114,101 +142,77 @@
 
 @push('scripts')
 <script>
-$(document).ready(function() {
-    // Custom filter functions
-    var roleFilter = '';
-    var dateFilter = '';
-    
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex) {
-            if (settings.nTable.id !== 'usersTable') {
-                return true;
-            }
-            
-            var row = $('#usersTable').DataTable().row(dataIndex).node();
-            var role = $(row).data('role');
-            var createdDate = $(row).data('created-date');
-            
-            // Role filter
-            if (roleFilter !== '' && roleFilter !== 'all' && role !== roleFilter) {
-                return false;
-            }
-            
-            // Date filter (last 7 days, 30 days, etc.)
-            if (dateFilter !== '' && dateFilter !== 'all') {
-                var rowDate = new Date(createdDate);
-                var today = new Date();
-                var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
-                
-                if (dateFilter === 'today' && daysDiff !== 0) return false;
-                if (dateFilter === 'week' && daysDiff > 7) return false;
-                if (dateFilter === 'month' && daysDiff > 30) return false;
-                if (dateFilter === 'year' && daysDiff > 365) return false;
-            }
-            
-            return true;
-        }
-    );
+// Global filter variables for users
+var usersRoleFilter = '';
+var usersDateFilter = '';
 
-    // Initialize DataTable
+// Custom filter function
+$.fn.dataTable.ext.search.push(function(settings, data, dataIndex) {
+    if (settings.nTable.id !== 'usersTable') return true;
+    
+    var $row = $(settings.aoData[dataIndex].nTr);
+    var role = $row.attr('data-role') || '';
+    var createdDate = $row.attr('data-created-date') || '';
+    
+    // Role filter
+    if (usersRoleFilter && role !== usersRoleFilter) return false;
+    
+    // Date filter
+    if (usersDateFilter && createdDate) {
+        var rowDate = new Date(createdDate);
+        var today = new Date();
+        today.setHours(0, 0, 0, 0);
+        var daysDiff = Math.floor((today - rowDate) / (1000 * 60 * 60 * 24));
+        
+        if (usersDateFilter === 'today' && daysDiff !== 0) return false;
+        if (usersDateFilter === 'week' && daysDiff > 7) return false;
+        if (usersDateFilter === 'month' && daysDiff > 30) return false;
+        if (usersDateFilter === 'year' && daysDiff > 365) return false;
+    }
+    
+    return true;
+});
+
+$(document).ready(function() {
     var table = $('#usersTable').DataTable({
         pageLength: 15,
         lengthMenu: [[10, 15, 25, 50, -1], [10, 15, 25, 50, "All"]],
-        order: [[4, 'desc']], // Sort by Created At
+        order: [[4, 'desc']],
         columnDefs: [
-            { orderable: false, targets: [0, 5] }, // Disable sorting on Image and Actions
-            { targets: '_all', className: 'text-nowrap' } // Single line for all columns
+            { orderable: false, targets: [0, 5] },
+            { targets: '_all', className: 'text-nowrap' }
         ],
         language: {
             search: "",
             searchPlaceholder: "Search users...",
-            lengthMenu: "Show _MENU_ entries",
-            info: "Showing _START_ to _END_ of _TOTAL_ entries",
-            infoEmpty: "No entries found",
-            infoFiltered: "(filtered from _MAX_ total entries)",
+            lengthMenu: "Show _MENU_",
             paginate: {
                 first: "<i class='bi bi-chevron-double-left'></i>",
                 last: "<i class='bi bi-chevron-double-right'></i>",
                 next: "<i class='bi bi-chevron-right'></i>",
                 previous: "<i class='bi bi-chevron-left'></i>"
             }
-        },
-        dom: '<"row mb-3"<"col-sm-12 col-md-6"<"d-flex align-items-center flex-wrap"<l><"#filterDropdownContainer">>><"col-sm-12 col-md-6"f>>rt<"row"<"col-sm-12 col-md-5"i><"col-sm-12 col-md-7"p>>',
-        initComplete: function() {
-            // Add multiple filter dropdowns
-            var filterHtml = `
-                <div class="d-flex gap-2 flex-wrap">
-                    <select class="table-filter-dropdown" id="roleFilter">
-                        <option value="all">All Roles</option>
-                        <option value="admin">Admin</option>
-                        <option value="manager">Manager</option>
-                        <option value="employee">Employee</option>
-                    </select>
-                    <select class="table-filter-dropdown" id="dateFilter">
-                        <option value="all">All Dates</option>
-                        <option value="today">Today</option>
-                        <option value="week">Last 7 Days</option>
-                        <option value="month">Last 30 Days</option>
-                        <option value="year">Last Year</option>
-                    </select>
-                </div>
-            `;
-            $('#filterDropdownContainer').html(filterHtml);
-            
-            // Role filter
-            $('#roleFilter').on('change', function() {
-                roleFilter = $(this).val();
-                table.draw();
-            });
-            
-            // Date filter
-            $('#dateFilter').on('change', function() {
-                dateFilter = $(this).val();
-                table.draw();
-            });
         }
     });
 
+    // Filter event handlers
+    $('#roleFilterUsers').on('change', function() {
+        usersRoleFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#dateFilterUsers').on('change', function() {
+        usersDateFilter = $(this).val();
+        table.draw();
+    });
+    
+    $('#clearFiltersUsers').on('click', function() {
+        usersRoleFilter = '';
+        usersDateFilter = '';
+        $('#roleFilterUsers').val('');
+        $('#dateFilterUsers').val('');
+        table.draw();
+    });
 });
 </script>
 @endpush
