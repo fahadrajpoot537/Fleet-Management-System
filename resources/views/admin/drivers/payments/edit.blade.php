@@ -126,15 +126,53 @@
                         </div>
 
 
-                        <!-- Fine Section -->
+                        <!-- Penalty Section -->
                         <div class="mb-4">
-                            <h6 class="mb-3" style="color: var(--body-text); border-bottom: 1px solid var(--sidebar-border); padding-bottom: 0.5rem;">Fine</h6>
+                            <h6 class="mb-3" style="color: var(--body-text); border-bottom: 1px solid var(--sidebar-border); padding-bottom: 0.5rem;">Penalty</h6>
                             
                             <div class="row">
-                                <div class="col-md-12 mb-3">
-                                    <label for="fine_amount" class="form-label">Fine Amount</label>
+                                <div class="col-md-6 mb-3">
+                                    <label for="penalty_amount" class="form-label">Penalty Amount (£)</label>
+                                    <input type="number" class="form-control @error('penalty_amount') is-invalid @enderror" id="penalty_amount" name="penalty_amount" value="{{ old('penalty_amount', $payment->penalty_amount ?? 0) }}" min="0" step="0.01" placeholder="0.00">
+                                    @error('penalty_amount')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="penalty_reason" class="form-label">Penalty Reason</label>
+                                    <input type="text" class="form-control @error('penalty_reason') is-invalid @enderror" id="penalty_reason" name="penalty_reason" value="{{ old('penalty_reason', $payment->penalty_reason) }}" placeholder="e.g., Late payment">
+                                    @error('penalty_reason')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Fine & PCN Section -->
+                        <div class="mb-4">
+                            <h6 class="mb-3" style="color: var(--body-text); border-bottom: 1px solid var(--sidebar-border); padding-bottom: 0.5rem;">Fine & PCN/Challan</h6>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="fine_amount" class="form-label">Fine Amount (£)</label>
                                     <input type="number" class="form-control @error('fine_amount') is-invalid @enderror" id="fine_amount" name="fine_amount" value="{{ old('fine_amount', $payment->fine_amount ?? 0) }}" min="0" step="0.01" placeholder="0.00">
                                     @error('fine_amount')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="challan_amount" class="form-label">PCN/Challan Amount (£)</label>
+                                    <input type="number" class="form-control @error('challan_amount') is-invalid @enderror" id="challan_amount" name="challan_amount" value="{{ old('challan_amount', $payment->challan_amount ?? 0) }}" min="0" step="0.01" placeholder="0.00">
+                                    @error('challan_amount')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <label for="challan_details" class="form-label">PCN/Challan Details</label>
+                                    <input type="text" class="form-control @error('challan_details') is-invalid @enderror" id="challan_details" name="challan_details" value="{{ old('challan_details', $payment->challan_details) }}" placeholder="PCN reference or details">
+                                    @error('challan_details')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
                                 </div>
@@ -170,12 +208,29 @@
                         <div class="mb-4">
                             <div class="card border-0" style="background-color: var(--sidebar-hover);">
                                 <div class="card-body">
+                                    <div class="row mb-2">
+                                        <div class="col-6"><span>Base Amount:</span></div>
+                                        <div class="col-6 text-end" id="display_base">£{{ number_format($payment->base_amount, 2) }}</div>
+                                    </div>
+                                    <div class="row mb-2">
+                                        <div class="col-6"><span>Penalty:</span></div>
+                                        <div class="col-6 text-end text-danger" id="display_penalty">+ £{{ number_format($payment->penalty_amount ?? 0, 2) }}</div>
+                                    </div>
+                                    <div class="row mb-2">
+                                        <div class="col-6"><span>Fine + PCN:</span></div>
+                                        <div class="col-6 text-end text-warning" id="display_fine">+ £{{ number_format(($payment->fine_amount ?? 0) + ($payment->challan_amount ?? 0), 2) }}</div>
+                                    </div>
+                                    <div class="row mb-2">
+                                        <div class="col-6"><span>Right Off:</span></div>
+                                        <div class="col-6 text-end text-success" id="display_rightoff">- £{{ number_format($payment->right_off_amount ?? 0, 2) }}</div>
+                                    </div>
+                                    <hr class="my-2">
                                     <div class="row">
-                                        <div class="col-md-6">
-                                            <label class="form-label fw-bold">Total Amount:</label>
+                                        <div class="col-6">
+                                            <label class="form-label fw-bold mb-0">Total Amount:</label>
                                         </div>
-                                        <div class="col-md-6 text-end">
-                                            <h4 class="mb-0" id="total_amount_display">Rs. {{ number_format($payment->total_amount, 2) }}</h4>
+                                        <div class="col-6 text-end">
+                                            <h4 class="mb-0" id="total_amount_display">£{{ number_format($payment->total_amount, 2) }}</h4>
                                         </div>
                                     </div>
                                 </div>
@@ -209,23 +264,34 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const baseAmount = document.getElementById('base_amount');
+    const penaltyAmount = document.getElementById('penalty_amount');
     const fineAmount = document.getElementById('fine_amount');
+    const challanAmount = document.getElementById('challan_amount');
     const rightOffAmount = document.getElementById('right_off_amount');
     const totalDisplay = document.getElementById('total_amount_display');
 
     function calculateTotal() {
         const base = parseFloat(baseAmount.value) || 0;
+        const penalty = parseFloat(penaltyAmount.value) || 0;
         const fine = parseFloat(fineAmount.value) || 0;
+        const challan = parseFloat(challanAmount.value) || 0;
         const rightOff = parseFloat(rightOffAmount.value) || 0;
         
-        const total = base + fine - rightOff;
+        const total = base + penalty + fine + challan - rightOff;
         const finalTotal = Math.max(0, total);
         
-        totalDisplay.textContent = 'Rs. ' + finalTotal.toFixed(2);
+        // Update breakdown display
+        document.getElementById('display_base').textContent = '£' + base.toFixed(2);
+        document.getElementById('display_penalty').textContent = '+ £' + penalty.toFixed(2);
+        document.getElementById('display_fine').textContent = '+ £' + (fine + challan).toFixed(2);
+        document.getElementById('display_rightoff').textContent = '- £' + rightOff.toFixed(2);
+        totalDisplay.textContent = '£' + finalTotal.toFixed(2);
     }
 
     baseAmount.addEventListener('input', calculateTotal);
+    penaltyAmount.addEventListener('input', calculateTotal);
     fineAmount.addEventListener('input', calculateTotal);
+    challanAmount.addEventListener('input', calculateTotal);
     rightOffAmount.addEventListener('input', calculateTotal);
     
     // Invoice selection handler

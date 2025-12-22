@@ -89,16 +89,16 @@
                         <div class="col-md-8 offset-md-4">
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Subtotal:</span>
-                                <span class="fw-medium">Rs. {{ number_format($invoice->subtotal, 2) }}</span>
+                                <span class="fw-medium">£{{ number_format($invoice->subtotal, 2) }}</span>
                             </div>
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Tax:</span>
-                                <span class="fw-medium">Rs. {{ number_format($invoice->tax, 2) }}</span>
+                                <span class="fw-medium">£{{ number_format($invoice->tax, 2) }}</span>
                             </div>
                             @if($invoice->discount > 0)
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Discount:</span>
-                                <span class="fw-medium text-success">- Rs. {{ number_format($invoice->discount, 2) }}</span>
+                                <span class="fw-medium text-success">- £{{ number_format($invoice->discount, 2) }}</span>
                             </div>
                             @endif
                             
@@ -171,12 +171,12 @@
                                 @endphp
                                 <div class="d-flex justify-content-between mb-2">
                                     <span>
-                                        Auto Penalty ({{ $invoice->daily_penalty_rate ?? 15 }} rs/day)
+                                        Auto Penalty ({{ $invoice->daily_penalty_rate ?? 15 }} £/day)
                                         @if($daysOverdue > 0)
                                             <small class="text-muted">({{ $daysOverdue }} days overdue)</small>
                                         @endif
                                     </span>
-                                    <span class="fw-medium text-danger">+ Rs. {{ number_format($invoice->penalty_amount, 2) }}</span>
+                                    <span class="fw-medium text-danger">+ £{{ number_format($invoice->penalty_amount, 2) }}</span>
                                 </div>
                             @endif
                             
@@ -205,7 +205,7 @@
                                                 <small class="text-muted">({{ $payment->penalty_reason }})</small>
                                             @endif
                                         </span>
-                                        <span class="fw-medium text-danger">+ Rs. {{ number_format($manualPenaltyInPayment, 2) }}</span>
+                                        <span class="fw-medium text-danger">+ £{{ number_format($manualPenaltyInPayment, 2) }}</span>
                                     </div>
                                     @endif
                                 @endforeach
@@ -213,18 +213,18 @@
                             <hr>
                             <div class="d-flex justify-content-between mb-2">
                                 <span class="fw-bold">Total Amount:</span>
-                                <span class="fw-bold" style="font-size: 1.2rem;">Rs. {{ number_format($invoice->total_amount, 2) }}</span>
+                                <span class="fw-bold" style="font-size: 1.2rem;">£{{ number_format($invoice->total_amount, 2) }}</span>
                             </div>
                             @if($totalPaidAmount > 0)
                             <div class="d-flex justify-content-between mb-2">
                                 <span>Paid Amount:</span>
-                                <span class="fw-medium text-success">- Rs. {{ number_format($totalPaidAmount, 2) }}</span>
+                                <span class="fw-medium text-success">- £{{ number_format($totalPaidAmount, 2) }}</span>
                             </div>
                             <hr>
                             <div class="d-flex justify-content-between">
                                 <span class="fw-bold">Remaining Balance:</span>
                                 <span class="fw-bold" style="font-size: 1.2rem; color: {{ $remainingBalance > 0 ? 'var(--bs-danger)' : 'var(--bs-success)' }};">
-                                    Rs. {{ number_format($remainingBalance, 2) }}
+                                    £{{ number_format($remainingBalance, 2) }}
                                 </span>
                             </div>
                             @endif

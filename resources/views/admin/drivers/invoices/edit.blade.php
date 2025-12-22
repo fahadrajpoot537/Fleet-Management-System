@@ -252,7 +252,7 @@
                                                 <label class="form-label">Amount:</label>
                                             </div>
                                             <div class="col-md-6 text-end">
-                                                <span id="subtotal_display">Rs. 0.00</span>
+                                                <span id="subtotal_display">£0.00</span>
                                             </div>
                                         </div>
                                         <div class="row mb-2">
@@ -260,7 +260,7 @@
                                                 <label class="form-label">Tax:</label>
                                             </div>
                                             <div class="col-md-6 text-end">
-                                                <span id="tax_display">Rs. 0.00</span>
+                                                <span id="tax_display">£0.00</span>
                                             </div>
                                         </div>
                                         <div class="row mb-2">
@@ -268,7 +268,7 @@
                                                 <label class="form-label">Auto Penalty:</label>
                                             </div>
                                             <div class="col-md-6 text-end">
-                                                <span id="auto_penalty_display">Rs. 0.00</span>
+                                                <span id="auto_penalty_display">£0.00</span>
                                             </div>
                                         </div>
                                         <div class="row mb-2">
@@ -276,7 +276,7 @@
                                                 <label class="form-label">Manual Penalties:</label>
                                             </div>
                                             <div class="col-md-6 text-end">
-                                                <span id="manual_penalties_display">Rs. 0.00</span>
+                                                <span id="manual_penalties_display">£0.00</span>
                                             </div>
                                         </div>
                                         <div class="row mb-2">
@@ -284,7 +284,7 @@
                                                 <label class="form-label">Discount:</label>
                                             </div>
                                             <div class="col-md-6 text-end text-success">
-                                                <span id="discount_display">- Rs. 0.00</span>
+                                                <span id="discount_display">- £0.00</span>
                                             </div>
                                         </div>
                                         <hr>
@@ -293,7 +293,7 @@
                                                 <label class="form-label fw-bold">Total Amount:</label>
                                             </div>
                                             <div class="col-md-6 text-end">
-                                                <h5 class="mb-0" id="total_amount_display">Rs. 0.00</h5>
+                                                <h5 class="mb-0" id="total_amount_display">£0.00</h5>
                                             </div>
                                         </div>
                                     </div>
@@ -335,18 +335,18 @@
             penaltyDiv.dataset.index = penaltyIndex;
 
             penaltyDiv.innerHTML = `
-                <div class="col-md-5">
-                    <input type="number" class="form-control penalty-amount" name="penalties[${penaltyIndex}][amount]" min="0" step="0.01" placeholder="Amount" oninput="calculateTotal()" required>
-                </div>
-                <div class="col-md-6">
-                    <input type="text" class="form-control penalty-reason" name="penalties[${penaltyIndex}][reason]" placeholder="Reason" maxlength="500">
-                </div>
-                <div class="col-md-1">
-                    <button type="button" class="btn btn-sm btn-danger remove-penalty" onclick="removePenalty(${penaltyIndex})">
-                        <i class="bi bi-x-circle"></i>
-                    </button>
-                </div>
-            `;
+                    <div class="col-md-5">
+                        <input type="number" class="form-control penalty-amount" name="penalties[${penaltyIndex}][amount]" min="0" step="0.01" placeholder="Amount" oninput="calculateTotal()" required>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="text" class="form-control penalty-reason" name="penalties[${penaltyIndex}][reason]" placeholder="Reason" maxlength="500">
+                    </div>
+                    <div class="col-md-1">
+                        <button type="button" class="btn btn-sm btn-danger remove-penalty" onclick="removePenalty(${penaltyIndex})">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
+                    </div>
+                `;
 
             container.appendChild(penaltyDiv);
             penaltyIndex++;
@@ -402,12 +402,12 @@
             const finalTotal = Math.max(0, total);
 
             // Update displays
-            document.getElementById('subtotal_display').textContent = 'Rs. ' + subtotal.toFixed(2);
-            document.getElementById('tax_display').textContent = 'Rs. ' + tax.toFixed(2);
-            document.getElementById('auto_penalty_display').textContent = 'Rs. ' + autoPenalty.toFixed(2);
-            document.getElementById('manual_penalties_display').textContent = 'Rs. ' + manualPenalties.toFixed(2);
-            document.getElementById('discount_display').textContent = '- Rs. ' + discount.toFixed(2);
-            document.getElementById('total_amount_display').textContent = 'Rs. ' + finalTotal.toFixed(2);
+            document.getElementById('subtotal_display').textContent = '£' + subtotal.toFixed(2);
+            document.getElementById('tax_display').textContent = '£' + tax.toFixed(2);
+            document.getElementById('auto_penalty_display').textContent = '£' + autoPenalty.toFixed(2);
+            document.getElementById('manual_penalties_display').textContent = '£' + manualPenalties.toFixed(2);
+            document.getElementById('discount_display').textContent = '- £' + discount.toFixed(2);
+            document.getElementById('total_amount_display').textContent = '£' + finalTotal.toFixed(2);
         }
 
         // Initialize calculation on page load

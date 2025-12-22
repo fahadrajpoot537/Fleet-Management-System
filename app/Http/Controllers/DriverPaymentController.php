@@ -12,10 +12,39 @@ class DriverPaymentController extends Controller
 {
     /**
      * Get invoice details with penalty calculation via AJAX
-     * Simplified: Just fetch invoice details, no late fee calculation here
+     * Returns full invoice details including penalties for receipt form auto-fill
      */
     public function getInvoiceDetails(Request $request, string $driverId)
     {
+        // If get_all flag is set, return all unpaid invoices for dropdown
+        if ($request->get('get_all')) {
+            $invoices = DriverInvoice::where('driver_id', $driverId)
+                ->where('status', '!=', 'paid')
+                ->orderBy('invoice_date', 'desc')
+                ->get();
+            
+            $result = [];
+            foreach ($invoices as $inv) {
+                $paidAmount = DriverPayment::where('invoice_id', $inv->id)
+                    ->where('status', 'paid')
+                    ->sum('total_amount') ?? 0;
+                $remaining = max(0, (float)$inv->total_amount - (float)$paidAmount);
+                
+                if ($remaining > 0) {
+                    $result[] = [
+                        'id' => $inv->id,
+                        'number' => $inv->invoice_number,
+                        'total' => (float)$inv->total_amount,
+                        'paid' => (float)$paidAmount,
+                        'remaining' => $remaining,
+                        'due_date' => $inv->due_date ? $inv->due_date->format('Y-m-d') : null,
+                    ];
+                }
+            }
+            
+            return response()->json(['invoices' => $result]);
+        }
+        
         $invoiceId = $request->get('invoice_id');
 
         if (!$invoiceId) {
@@ -24,18 +53,37 @@ class DriverPaymentController extends Controller
 
         $invoice = DriverInvoice::where('id', $invoiceId)
             ->where('driver_id', $driverId)
+            ->with(['penalties'])
             ->first();
 
         if (!$invoice) {
             return response()->json(['error' => 'Invoice not found'], 404);
         }
 
-        // Get paid amount for this invoice
-        $paidAmount = DriverPayment::where('invoice_id', $invoiceId)
-            ->where('status', 'paid')
-            ->sum('total_amount');
+        // Calculate total penalties (including active penalties)
+        $activePenalties = $invoice->penalties->where('is_waived', false);
+        $activePenaltyTotal = $activePenalties->sum(function ($p) {
+            return max(0, (float)$p->amount - (float)($p->right_off_amount ?? 0));
+        });
 
-        $remainingAmount = max(0, (float) $invoice->total_amount - (float) $paidAmount);
+        // Get paid amount for this invoice (cash paid + right off = total applied)
+        $cashPaid = DriverPayment::where('invoice_id', $invoiceId)
+            ->where('status', 'paid')
+            ->selectRaw('SUM(COALESCE(base_amount, 0) + COALESCE(fine_amount, 0) + COALESCE(challan_amount, 0)) as total_cash')
+            ->value('total_cash') ?? 0;
+            
+        $rightOffApplied = DriverPayment::where('invoice_id', $invoiceId)
+            ->sum('right_off_amount') ?? 0;
+            
+        // Total applied = cash + right_off
+        $totalApplied = (float)$cashPaid + (float)$rightOffApplied;
+
+        // Calculate effective invoice total (including active penalties)
+        $invoiceTotal = (float)$invoice->subtotal + (float)($invoice->tax ?? 0) + $activePenaltyTotal - (float)($invoice->discount ?? 0);
+        $invoiceTotal = max($invoiceTotal, (float)$invoice->total_amount);
+
+        // Remaining amount = total - applied
+        $remainingAmount = max(0, $invoiceTotal - $totalApplied);
 
         $dueDateFormatted = $invoice->due_date instanceof \Carbon\Carbon
             ? $invoice->due_date->format('Y-m-d')
@@ -44,13 +92,14 @@ class DriverPaymentController extends Controller
         return response()->json([
             'invoice_id' => $invoice->id,
             'invoice_number' => $invoice->invoice_number,
-            'invoice_total' => round((float) $invoice->total_amount, 2),
-            'paid_amount' => round((float) $paidAmount, 2),
+            'invoice_total' => round($invoiceTotal, 2),
+            'paid_amount' => round((float)$cashPaid, 2),
+            'right_off_amount' => round((float)$rightOffApplied, 2),
             'remaining_amount' => round($remainingAmount, 2),
             'due_date' => $dueDateFormatted,
             'subtotal' => round((float) $invoice->subtotal, 2),
             'tax' => round((float) ($invoice->tax ?? 0), 2),
-            'penalty_amount' => round((float) ($invoice->penalty_amount ?? 0), 2),
+            'penalty_amount' => round($activePenaltyTotal, 2),
             'is_overdue' => $invoice->due_date && now()->greaterThan($invoice->due_date),
         ]);
     }

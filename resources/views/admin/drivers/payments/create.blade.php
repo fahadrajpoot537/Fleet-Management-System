@@ -68,8 +68,8 @@
                                                     data-penalty="{{ $invoice->penalty_amount ?? 0 }}"
                                                     data-extra-mileage="{{ $invoice->extra_mileage_charges ?? 0 }}"
                                                     data-subtotal="{{ $invoice->subtotal ?? 0 }}" {{ old('invoice_id') == $invoice->id ? 'selected' : '' }}>
-                                                    {{ $invoice->invoice_number }} - Total: Rs.
-                                                    {{ number_format($invoice->total_amount, 2) }} | Remaining: Rs.
+                                                    {{ $invoice->invoice_number }} - Total: £
+                                                    {{ number_format($invoice->total_amount, 2) }} | Remaining: £
                                                     {{ number_format($invoice->remaining_amount ?? $invoice->total_amount, 2) }}
                                                 </option>
                                             @empty
@@ -86,9 +86,12 @@
                                                     <hr class="my-2">
                                                     <div><strong>Invoice Breakdown:</strong></div>
                                                     <div>Subtotal: <span id="invoiceSubtotal">£0.00</span></div>
-                                                    <div>Penalty: <span id="invoicePenalty" class="text-danger">£0.00</span></div>
-                                                    <div>Late Fee: <span id="invoiceLateFee" class="text-danger">£0.00</span></div>
-                                                    <div class="mt-1"><strong>Total: <span id="invoiceTotal">£0.00</span></strong></div>
+                                                    <div>Penalty: <span id="invoicePenalty" class="text-danger">£0.00</span>
+                                                    </div>
+                                                    <div>Late Fee: <span id="invoiceLateFee"
+                                                            class="text-danger">£0.00</span></div>
+                                                    <div class="mt-1"><strong>Total: <span
+                                                                id="invoiceTotal">£0.00</span></strong></div>
                                                 </div>
                                             </div>
                                         </div>
@@ -143,7 +146,8 @@
                                     @error('due_date')
                                         <div class="invalid-feedback">{{ $message }}</div>
                                     @enderror
-                                    <div id="lateFeeInfo" class="alert alert-danger mt-2 p-2" style="font-size: 0.85rem; display: none;">
+                                    <div id="lateFeeInfo" class="alert alert-danger mt-2 p-2"
+                                        style="font-size: 0.85rem; display: none;">
                                         <strong><i class="fas fa-exclamation-triangle"></i> Late Fee Detected:</strong><br>
                                         <span id="lateFeeText"></span><br>
                                         <strong>Amount: <span id="lateFeeAmount">£0.00</span></strong>
@@ -315,6 +319,7 @@
             // Track currently selected invoice and late fee
             let currentInvoice = null;
             let currentLateFee = 0;
+            let originalBaseAmount = 0; // Track original base amount before right-off adjustments
 
             function calculateTotal() {
                 const base = parseFloat(baseAmount.value) || 0;
@@ -322,17 +327,20 @@
                 const rightOff = parseFloat(rightOffAmount.value) || 0;
 
                 // Invoice remaining (without late fee) from last fetched invoice
-                const invoiceRemaining = currentInvoice ? parseFloat(currentInvoice.remaining_amount || 0) : 0;
+                const invoiceRemainingAmt = currentInvoice ? parseFloat(currentInvoice.remaining_amount || 0) : 0;
 
                 // Display the penalty value that will be saved (manualPenalty input).
                 // currentLateFee is used to calculate invoice outstanding (shown separately)
                 const totalLateAndManual = manualPenalty;
 
                 // Invoice outstanding including late fee
-                const invoiceOutstanding = Math.max(0, invoiceRemaining + currentLateFee);
+                const invoiceOutstanding = Math.max(0, invoiceRemainingAmt + currentLateFee);
 
-                // Remaining balance after this payment (invoice outstanding - cash paid now)
-                const remainingAfter = Math.max(0, invoiceOutstanding - base);
+                // Total being applied = base + right_off
+                const totalApplied = base + rightOff;
+
+                // Remaining balance after this payment (invoice outstanding - total applied)
+                const remainingAfter = Math.max(0, invoiceOutstanding - totalApplied);
 
                 // Update displays (currency in £)
                 document.getElementById('base_display').textContent = '£' + base.toFixed(2);
@@ -344,21 +352,37 @@
             }
 
             // Event listeners for calculations
-            baseAmount.addEventListener('input', calculateTotal);
+            baseAmount.addEventListener('input', function () {
+                // When base amount is manually changed, update original
+                originalBaseAmount = parseFloat(baseAmount.value) || 0;
+                calculateTotal();
+            });
             penaltyAmount.addEventListener('input', calculateTotal);
-            rightOffAmount.addEventListener('input', calculateTotal);
-            
+
+            // Right-off change handler - auto-adjust base amount
+            rightOffAmount.addEventListener('input', function () {
+                const rightOff = parseFloat(rightOffAmount.value) || 0;
+
+                // If we have an original base amount, reduce it by right-off
+                if (originalBaseAmount > 0) {
+                    const newBase = Math.max(0, originalBaseAmount - rightOff);
+                    baseAmount.value = newBase.toFixed(2);
+                }
+
+                calculateTotal();
+            });
+
             // Due date change handler - calculate late fee
-            dueDateInput.addEventListener('change', async function() {
+            dueDateInput.addEventListener('change', async function () {
                 const dueDateValue = this.value;
-                
+
                 if (!dueDateValue) {
                     document.getElementById('lateFeeInfo').style.display = 'none';
                     penaltyAmount.value = 0;
                     calculateTotal();
                     return;
                 }
-                
+
                 try {
                     // Check if due date is in past and calculate late fee
                     const response = await fetch(detailsUrl.replace('/details/invoice', '/calculate-late-fee'), {
@@ -371,25 +395,33 @@
                             due_date: dueDateValue
                         })
                     });
-                    
+
                     const data = await response.json();
-                    
+
                     if (response.ok && data.late_fee > 0) {
                         // Show late fee info
                         document.getElementById('lateFeeInfo').style.display = 'block';
                         document.getElementById('lateFeeAmount').textContent = '£' + data.late_fee.toFixed(2);
                         document.getElementById('lateFeeText').textContent = `${data.days_overdue} days × £15/day`;
-                        
+
                         // Auto-set penalty amount
                         penaltyAmount.value = data.late_fee.toFixed(2);
                         currentLateFee = parseFloat(data.late_fee) || 0;
+
+                        // When late fee is detected, add it to the original base amount
+                        // so driver pays: remaining + late fee
+                        if (currentInvoice && currentLateFee > 0) {
+                            const remainingWithLateFee = parseFloat(currentInvoice.remaining_amount || 0) + currentLateFee;
+                            originalBaseAmount = remainingWithLateFee;
+                            baseAmount.value = remainingWithLateFee.toFixed(2);
+                        }
                     } else {
                         // No late fee - hide info
                         document.getElementById('lateFeeInfo').style.display = 'none';
                         penaltyAmount.value = 0;
                         currentLateFee = 0;
                     }
-                    
+
                     calculateTotal();
                 } catch (error) {
                     console.error('Error calculating late fee:', error);
@@ -406,7 +438,9 @@
                     invoiceInfo.style.display = 'none';
                     baseAmount.value = '';
                     penaltyAmount.value = 0;
+                    rightOffAmount.value = 0;
                     dueDateInput.value = '';
+                    originalBaseAmount = 0;
                     document.getElementById('lateFeeInfo').style.display = 'none';
                     calculateTotal();
                     return;
@@ -419,14 +453,25 @@
 
                     if (response.ok) {
                         invoiceInfo.style.display = 'block';
-                        
+
                         // Store current invoice details for calculations
                         currentInvoice = data;
                         currentLateFee = 0; // will be updated by due-date check
 
-                        // Display invoice info
-                        const remainingText = `Invoice Total: £${data.invoice_total.toFixed(2)} | Paid: £${data.paid_amount.toFixed(2)} | <strong>Remaining: £${data.remaining_amount.toFixed(2)}</strong>`;
+                        // Display invoice info with breakdown
+                        let remainingText = `Invoice Total: £${data.invoice_total.toFixed(2)} | Paid: £${data.paid_amount.toFixed(2)} | <strong>Remaining: £${data.remaining_amount.toFixed(2)}</strong>`;
+
+                        // Show penalty breakdown if exists
+                        if (data.penalty_amount > 0) {
+                            remainingText += `<br><small class="text-warning">Includes Penalty: £${data.penalty_amount.toFixed(2)}</small>`;
+                        }
                         invoiceRemaining.innerHTML = remainingText;
+
+                        // Show invoice breakdown section
+                        document.getElementById('invoiceBreakdown').style.display = 'block';
+                        document.getElementById('invoiceSubtotal').textContent = '£' + data.subtotal.toFixed(2);
+                        document.getElementById('invoicePenalty').textContent = '£' + (data.penalty_amount || 0).toFixed(2);
+                        document.getElementById('invoiceTotal').textContent = '£' + data.invoice_total.toFixed(2);
 
                         // Auto-fill due date
                         if (data.due_date) {
@@ -434,7 +479,12 @@
                         }
 
                         // Auto-fill base amount with remaining (suggested amount to pay)
-                        baseAmount.value = data.remaining_amount.toFixed(2);
+                        // This includes any penalties that are part of the invoice
+                        originalBaseAmount = parseFloat(data.remaining_amount) || 0;
+                        baseAmount.value = originalBaseAmount.toFixed(2);
+
+                        // Reset right-off when selecting new invoice
+                        rightOffAmount.value = 0;
 
                         // Trigger due date change so late-fee calculation runs when invoice due date is in past
                         dueDateInput.dispatchEvent(new Event('change'));

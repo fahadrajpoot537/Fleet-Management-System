@@ -906,9 +906,11 @@ class LedgerService
 
             // Cash paid for this invoice (actual cash received, not including right-off)
             // This is what should be shown in the "Paid" column
-            // If unpaid = 0, cash paid = invoice_total - right_off
-            // Otherwise, cash paid = actual payment amounts
-            $displayPaidAmount = ($unpaidForInvoice == 0) 
+            // FIXED: If invoice is fully settled (unpaid = 0), calculate: paid = total - right_off
+            // This ensures correct display even if cashPaidForInvoice has issues
+            // Use floating point comparison with small tolerance
+            $isFullyPaid = abs($unpaidForInvoice) < 0.01;
+            $displayPaidAmount = $isFullyPaid 
                 ? max(0, $invoiceTotal - $totalRightOff) 
                 : $cashPaidForInvoice;
             

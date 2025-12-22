@@ -274,11 +274,19 @@
                                     📋 Total Invoice: £{{ number_format($row['invoice_total'] ?? $row['invoice_subtotal'] ?? 0, 2) }}
                                 </small>
                                 @php
-                                    // Show cash paid amount
-                                    $cashPaid = $row['display_paid_for_invoice'] ?? $row['cash_paid_for_invoice'] ?? 0;
-                                    // Fallback: if unpaid is 0, paid = total - right_off
-                                    if ($cashPaid == 0 && ($row['unpaid_for_invoice'] ?? 0) == 0) {
-                                        $cashPaid = ($row['invoice_total'] ?? 0) - ($row['right_off_for_invoice'] ?? 0);
+                                    // Calculate correct cash paid amount
+                                    // Priority: If invoice is fully settled (unpaid = 0), cash paid = total - right_off
+                                    // Otherwise use the actual cash_paid_for_invoice from payments
+                                    $invoiceTotal = $row['invoice_total'] ?? $row['invoice_subtotal'] ?? 0;
+                                    $rightOff = $row['right_off_for_invoice'] ?? 0;
+                                    $unpaid = $row['unpaid_for_invoice'] ?? 0;
+                                    
+                                    // If fully paid (unpaid = 0), calculate: paid = total - right_off
+                                    if ($unpaid == 0 && $invoiceTotal > 0) {
+                                        $cashPaid = max(0, $invoiceTotal - $rightOff);
+                                    } else {
+                                        // Use cash_paid_for_invoice from payments
+                                        $cashPaid = $row['cash_paid_for_invoice'] ?? $row['display_paid_for_invoice'] ?? 0;
                                     }
                                 @endphp
                                 @if($cashPaid > 0)
@@ -286,7 +294,11 @@
                                         💵 Cash Paid: £{{ number_format($cashPaid, 2) }}
                                     </small>
                                 @endif
-                                {{-- Right Off is shown only in Payment row, not in Invoice row --}}
+                                @if($rightOff > 0)
+                                    <br><small style="color: #e67e22;">
+                                        ❌ Right Off: £{{ number_format($rightOff, 2) }}
+                                    </small>
+                                @endif
                             @endif
                             @if(isset($row['invoice_status']))
                                 <br><small>

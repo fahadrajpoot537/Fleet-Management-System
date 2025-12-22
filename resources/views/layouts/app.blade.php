@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,33 +21,33 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
     <!-- SweetAlert2 CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
-    
+
     @stack('styles')
-    
+
     <script>
         // Set theme immediately to prevent flash
-        (function() {
+        (function () {
             const theme = localStorage.getItem('theme') || 'light';
             document.documentElement.setAttribute('data-theme', theme);
         })();
     </script>
-    
+
     <style>
         :root {
             --sidebar-width: 250px;
             --header-height: 60px;
         }
 
-        /* Light Mode (Default) - Modern Green Theme */
+        /* Light Mode (Default) - Modern Blue Theme */
         [data-theme="light"] {
             --sidebar-bg: #ffffff;
             --sidebar-text: #1e293b;
             --sidebar-header-bg: #fafbfc;
             --sidebar-border: #e2e8f0;
             --sidebar-hover: #f0fdf4;
-            --sidebar-active: #42a173;
+            --sidebar-active: #2596be;
             --sidebar-active-text: #ffffff;
-            
+
             --body-bg: #f8fafc;
             --body-text: #1e293b;
             --header-bg: #ffffff;
@@ -54,33 +55,33 @@
             --footer-bg: #ffffff;
             --footer-text: #64748b;
             --footer-border: #e2e8f0;
-            
+
             --card-bg: #ffffff;
             --card-text: #1e293b;
             --card-border: #e2e8f0;
             --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04);
-            --card-shadow-hover: 0 10px 25px -5px rgba(66, 161, 115, 0.15), 0 8px 10px -6px rgba(66, 161, 115, 0.1);
-            
-            --primary-color: #42a173;
-            --primary-dark: #2d7555;
-            --primary-light: #5cb88a;
-            
-            --success-color: #10b981;
+            --card-shadow-hover: 0 10px 25px -5px rgba(37, 150, 190, 0.15), 0 8px 10px -6px rgba(37, 150, 190, 0.1);
+
+            --primary-color: #2596be;
+            --primary-dark: #1a7fa1;
+            --primary-light: #4eb387;
+
+            --success-color: #4eb387;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
             --info-color: #0ea5e9;
         }
 
-        /* Dark Mode - Modern Green Theme */
+        /* Dark Mode - Modern Blue Theme */
         [data-theme="dark"] {
             --sidebar-bg: #0f172a;
             --sidebar-text: #f1f5f9;
             --sidebar-header-bg: #0c1322;
             --sidebar-border: #1e293b;
             --sidebar-hover: #1e293b;
-            --sidebar-active: #42a173;
+            --sidebar-active: #2596be;
             --sidebar-active-text: #ffffff;
-            
+
             --body-bg: #0b1120;
             --body-text: #f1f5f9;
             --header-bg: #0f172a;
@@ -88,18 +89,18 @@
             --footer-bg: #0f172a;
             --footer-text: #94a3b8;
             --footer-border: #1e293b;
-            
+
             --card-bg: #0f172a;
             --card-text: #f1f5f9;
             --card-border: #1e293b;
             --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-            --card-shadow-hover: 0 10px 25px -5px rgba(66, 161, 115, 0.25), 0 8px 10px -6px rgba(66, 161, 115, 0.15);
-            
-            --primary-color: #42a173;
-            --primary-dark: #2d7555;
-            --primary-light: #5cb88a;
-            
-            --success-color: #10b981;
+            --card-shadow-hover: 0 10px 25px -5px rgba(37, 150, 190, 0.25), 0 8px 10px -6px rgba(37, 150, 190, 0.15);
+
+            --primary-color: #2596be;
+            --primary-dark: #1a7fa1;
+            --primary-light: #4eb387;
+
+            --success-color: #4eb387;
             --warning-color: #f59e0b;
             --danger-color: #ef4444;
             --info-color: #0ea5e9;
@@ -116,13 +117,31 @@
         }
 
         /* Ensure all text uses theme colors - Dark theme will have light text */
-        h1, h2, h3, h4, h5, h6, p, span, label, td, th, li, div, small, strong, em, b, i {
-            color: var(--body-text) !important;
+        h1, h2, h3, h4, h5, h6,
+        p, span, label, td, th, li, div, small, strong, em, b, i {
+            color: inherit; /* Allow color to be inherited or defined specifically */
         }
 
-        /* Links and buttons should use theme colors but allow overrides for specific states */
-        a:not(.btn):not(.dropdown-item):not(.nav-link):not(.sidebar-menu-link.active) {
-            color: var(--body-text) !important;
+        body {
+            color: var(--body-text);
+        }
+
+        /* Set default text color for generic containers but NOT for brand elements */
+        .dashboard-container, .main-content, .card-body, .modal-body, .table {
+            color: var(--body-text);
+        }
+
+        /* Force white text on brand elements with gradients */
+        .btn-success, .bg-success, .badge.bg-success, 
+        .sidebar-action-btn, .sidebar-menu-link.active,
+        .highlight-card, .btn-primary, .bg-primary {
+            color: #ffffff !important;
+        }
+
+        .btn-success *, .bg-success *, .badge.bg-success *, 
+        .sidebar-action-btn *, .sidebar-menu-link.active *,
+        .highlight-card *, .btn-primary *, .bg-primary * {
+            color: #ffffff !important;
         }
 
         /* Inputs and selects should inherit text color */
@@ -201,8 +220,8 @@
         [data-theme="dark"] textarea:focus {
             background-color: var(--card-bg) !important;
             color: #f9fafb !important;
-            border-color: #4cb286 !important;
-            box-shadow: 0 0 0 0.2rem rgba(76, 178, 134, 0.25) !important;
+            border-color: #2596be !important;
+            box-shadow: 0 0 0 0.2rem rgba(37, 150, 190, 0.25) !important;
         }
 
         /* Placeholder text in dark mode */
@@ -266,7 +285,7 @@
             color: var(--body-text);
         }
 
-        .breadcrumb-item + .breadcrumb-item::before {
+        .breadcrumb-item+.breadcrumb-item::before {
             color: var(--body-text);
             opacity: 0.5;
         }
@@ -287,7 +306,12 @@
             opacity: 1;
         }
 
-        h1, h2, h3, h4, h5, h6 {
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
             font-weight: 600;
             letter-spacing: -0.02em;
         }
@@ -304,7 +328,7 @@
             transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease, color 0.3s ease;
             z-index: 1000;
             overflow-y: auto;
-            box-shadow: 4px 0 12px rgba(0,0,0,0.05);
+            box-shadow: 4px 0 12px rgba(0, 0, 0, 0.05);
             border-right: 1px solid var(--sidebar-border);
         }
 
@@ -354,7 +378,7 @@
 
         .sidebar-brand i {
             font-size: 1.2rem;
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%);
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
@@ -391,23 +415,29 @@
         }
 
         .sidebar-menu-link.active {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
-            box-shadow: 0 4px 12px rgba(66, 161, 115, 0.3) !important;
+            box-shadow: 0 4px 12px rgba(37, 150, 190, 0.3) !important;
             transform: none !important;
+        }
+
+        .sidebar-menu-link.active i,
+        .sidebar-menu-link.active span {
+            color: #ffffff !important;
+            opacity: 1 !important;
         }
 
         /* Force active background with highest specificity */
         .sidebar .sidebar-menu .sidebar-menu-item .sidebar-menu-link.active {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
         }
 
         .sidebar-menu-link.active:hover {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
             transform: none !important;
         }
@@ -415,33 +445,31 @@
         /* Ensure active state is visible in both themes - must override general text rules */
         [data-theme="dark"] .sidebar-menu-link.active,
         [data-theme="light"] .sidebar-menu-link.active {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
         }
 
         [data-theme="dark"] .sidebar .sidebar-menu .sidebar-menu-item .sidebar-menu-link.active,
         [data-theme="light"] .sidebar .sidebar-menu .sidebar-menu-item .sidebar-menu-link.active {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
         }
 
         [data-theme="dark"] .sidebar-menu-link.active:hover,
         [data-theme="light"] .sidebar-menu-link.active:hover {
-            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-            background-color: #42a173 !important;
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            background-color: #2596be !important;
             color: #ffffff !important;
-            
-        }
 
-        /* Override text color for active sidebar items - must be more specific */
+        }/* Override text color for active sidebar items - must be more specific */
         .sidebar-menu-link.active i,
         [data-theme="dark"] .sidebar-menu-link.active i,
         [data-theme="light"] .sidebar-menu-link.active i,
         .sidebar .sidebar-menu .sidebar-menu-item .sidebar-menu-link.active i {
             color: #ffffff !important;
-            
+
         }
 
         .sidebar-menu-link.active span,
@@ -449,7 +477,7 @@
         [data-theme="light"] .sidebar-menu-link.active span,
         .sidebar .sidebar-menu .sidebar-menu-item .sidebar-menu-link.active span {
             color: #ffffff !important;
-            
+
         }
 
         .sidebar-menu-link.active::before {
@@ -466,11 +494,16 @@
 
         .sidebar-menu-link i {
             width: 20px;
-            margin-right: 0.75rem;
             font-size: 1rem;
             display: flex;
             align-items: center;
             justify-content: center;
+            margin: 0;
+            /* Clear margin to allow centering in menu-icon */
+        }
+
+        .sidebar-menu-link .menu-icon+span {
+            margin-left: 0.75rem;
         }
 
         /* Main Content */
@@ -481,7 +514,8 @@
             background-color: var(--body-bg);
             display: flex;
             flex-direction: column;
-            padding-bottom: 60px; /* Space for fixed footer */
+            padding-bottom: 60px;
+            /* Space for fixed footer */
         }
 
         /* Header - Styles moved to header partial for better organization */
@@ -691,7 +725,7 @@
 
         .dataTables_wrapper .dataTables_filter input:focus {
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 0.2rem rgba(76, 178, 134, 0.25);
+            box-shadow: 0 0 0 0.2rem rgba(37, 150, 190, 0.25);
             outline: none;
         }
 
@@ -749,7 +783,7 @@
 
         .table-filter-dropdown:focus {
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 0.2rem rgba(76, 178, 134, 0.25);
+            box-shadow: 0 0 0 0.2rem rgba(37, 150, 190, 0.25);
             outline: none;
         }
 
@@ -797,6 +831,34 @@
         }
 
         /* Ensure buttons and badges maintain their colors but respect theme for text */
+        /* Global Success Overrides for Theme Consistency */
+        .btn-success, .bg-success, .badge.bg-success, .sidebar-action-btn {
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            border: none !important;
+            color: #ffffff !important;
+        }
+        .btn-success *, .bg-success *, .badge.bg-success *, .sidebar-action-btn * {
+            color: #ffffff !important;
+        }
+        .btn-outline-success {
+            border-color: #4eb387 !important;
+            color: #4eb387 !important;
+        }
+        .btn-outline-success:hover {
+            background: linear-gradient(135deg, #2596be 0%, #4eb387 60%) !important;
+            color: #fff !important;
+            border: none !important;
+        }
+        .text-success {
+            color: #4eb387 !important;
+        }
+
+        /* Ensure form focus stays consistent with new theme */
+        .form-control:focus, .form-select:focus {
+            border-color: #2596be !important;
+            box-shadow: 0 0 0 0.2rem rgba(37, 150, 190, 0.25) !important;
+        }
+
         [data-theme="dark"] .btn:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-warning):not(.btn-info) {
             color: var(--body-text) !important;
             background-color: var(--card-bg) !important;
@@ -812,7 +874,7 @@
         /* =============================================
            TABLE STYLES - No Horizontal Scroll
            ============================================= */
-        
+
         /* Remove horizontal scroll from table-responsive */
         .table-responsive {
             overflow-x: visible !important;
@@ -940,18 +1002,22 @@
             .table {
                 font-size: 0.75rem;
             }
+
             .table th {
                 font-size: 0.65rem;
                 padding: 0.5rem 0.4rem !important;
             }
+
             .table td {
                 padding: 0.5rem 0.4rem !important;
                 max-width: 150px;
             }
+
             .table .badge {
                 font-size: 0.6rem;
                 padding: 0.2rem 0.4rem;
             }
+
             .table .btn {
                 padding: 0.2rem 0.4rem !important;
                 font-size: 0.65rem !important;
@@ -962,12 +1028,14 @@
             .table {
                 font-size: 0.7rem;
             }
+
             .table td {
                 max-width: 120px;
             }
         }
 
         @media (max-width: 992px) {
+
             /* Allow scroll only on very small screens */
             .table-responsive {
                 overflow-x: auto !important;
@@ -1133,7 +1201,7 @@
             align-items: center;
         }
 
-        .dataTables_wrapper .row:first-child > div[class*="col-"] {
+        .dataTables_wrapper .row:first-child>div[class*="col-"] {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
@@ -1171,14 +1239,14 @@
         #filterDropdownContainer .btn {
             margin-left: 0;
         }
-        
+
         #filterDropdownContainer select,
         #filterDropdownContainer .table-filter-dropdown {
             display: inline-block !important;
             visibility: visible !important;
             opacity: 1 !important;
         }
-        
+
         #filterDropdownContainer .d-flex {
             display: flex !important;
             visibility: visible !important;
@@ -1212,7 +1280,7 @@
 
         /* Responsive adjustments */
         @media (max-width: 768px) {
-            .dataTables_wrapper .row:first-child > div {
+            .dataTables_wrapper .row:first-child>div {
                 flex-direction: column;
                 align-items: stretch !important;
             }
@@ -1317,7 +1385,7 @@
                 left: 0;
                 width: 100%;
                 height: 100%;
-                background-color: rgba(0,0,0,0.5);
+                background-color: rgba(0, 0, 0, 0.5);
                 z-index: 999;
             }
 
@@ -1373,7 +1441,9 @@
         }
 
         @keyframes spinner {
-            to { transform: rotate(360deg); }
+            to {
+                transform: rotate(360deg);
+            }
         }
 
         /* Smooth Scroll */
@@ -1394,6 +1464,7 @@
                 opacity: 0;
                 transform: translateY(-10px);
             }
+
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -1465,9 +1536,12 @@
 
         /* Badge Pulse Animation */
         @keyframes pulse {
-            0%, 100% {
+
+            0%,
+            100% {
                 opacity: 1;
             }
+
             50% {
                 opacity: 0.5;
             }
@@ -1504,9 +1578,9 @@
             backdrop-filter: blur(2px);
         }
 
-        .page-link{
-        background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
-        background-color: #42a173 !important;
+        .page-link {
+            background: linear-gradient(135deg, #42a173 0%, #2d7555 100%) !important;
+            background-color: #42a173 !important;
         }
 
         .loading-spinner {
@@ -1761,6 +1835,7 @@
         }
     </style>
 </head>
+
 <body>
     <!-- Sidebar -->
     @include('layouts.partials.sidebar')
@@ -1776,7 +1851,7 @@
         <!-- Page Content -->
         <div class="content-wrapper">
             @include('layouts.partials.breadcrumbs')
-            
+
             <!-- Flash Messages -->
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -1804,7 +1879,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
-            
+
             @yield('content')
         </div>
 
@@ -1821,11 +1896,11 @@
     <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
     <!-- SweetAlert2 JS -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.all.min.js"></script>
-    
+
     <script>
         // Check if current page is dashboard
         const isDashboard = window.location.pathname === '/dashboard' || window.location.pathname === '/admin' || window.location.pathname === '/manager' || window.location.pathname === '/employee';
-        
+
         // Notification Management
         function loadNotifications() {
             // Hide notifications on dashboard
@@ -1833,14 +1908,14 @@
                 document.getElementById('notificationDropdown').style.display = 'none';
                 return;
             }
-            
+
             fetch('{{ route("notifications.index") }}')
                 .then(response => response.json())
                 .then(data => {
                     const badge = document.getElementById('notificationBadge');
                     const itemsContainer = document.getElementById('notificationItems');
                     const markAllBtn = document.getElementById('markAllReadBtn');
-                    
+
                     // Update badge
                     if (data.unread_count > 0) {
                         badge.textContent = data.unread_count > 99 ? '99+' : data.unread_count;
@@ -1848,7 +1923,7 @@
                     } else {
                         badge.style.display = 'none';
                     }
-                    
+
                     // Update notification items
                     if (data.notifications.length > 0) {
                         itemsContainer.innerHTML = '';
@@ -1857,7 +1932,7 @@
                             item.className = 'notification-item';
                             const link = notification.link || '#';
                             const timeAgo = getTimeAgo(notification.created_at);
-                            
+
                             item.innerHTML = `
                                 <a class="dropdown-item ${!notification.is_read ? 'fw-semibold' : ''}" href="${link}" onclick="markAsRead(${notification.id}, event)">
                                     <div class="d-flex justify-content-between align-items-start">
@@ -1882,11 +1957,11 @@
                     console.error('Error loading notifications:', error);
                 });
         }
-        
+
         function markAsRead(notificationId, event) {
             event.preventDefault();
             const link = event.target.closest('a').href;
-            
+
             fetch(`/notifications/${notificationId}/read`, {
                 method: 'POST',
                 headers: {
@@ -1894,26 +1969,26 @@
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 }
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    // Reload notifications
-                    loadNotifications();
-                    // Navigate to link
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Reload notifications
+                        loadNotifications();
+                        // Navigate to link
+                        if (link && link !== '#') {
+                            window.location.href = link;
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error marking notification as read:', error);
+                    // Still navigate to link
                     if (link && link !== '#') {
                         window.location.href = link;
                     }
-                }
-            })
-            .catch(error => {
-                console.error('Error marking notification as read:', error);
-                // Still navigate to link
-                if (link && link !== '#') {
-                    window.location.href = link;
-                }
-            });
+                });
         }
-        
+
         function markAllAsRead() {
             fetch('{{ route("notifications.read-all") }}', {
                 method: 'POST',
@@ -1922,35 +1997,35 @@
                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                 }
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    loadNotifications();
-                }
-            })
-            .catch(error => {
-                console.error('Error marking all as read:', error);
-            });
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        loadNotifications();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error marking all as read:', error);
+                });
         }
-        
+
         function getTimeAgo(dateString) {
             const date = new Date(dateString);
             const now = new Date();
             const diffInSeconds = Math.floor((now - date) / 1000);
-            
+
             if (diffInSeconds < 60) return 'Just now';
             if (diffInSeconds < 3600) return Math.floor(diffInSeconds / 60) + 'm ago';
             if (diffInSeconds < 86400) return Math.floor(diffInSeconds / 3600) + 'h ago';
             if (diffInSeconds < 604800) return Math.floor(diffInSeconds / 86400) + 'd ago';
             return date.toLocaleDateString();
         }
-        
+
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
             return div.innerHTML;
         }
-        
+
         // Theme Management
         function getTheme() {
             return localStorage.getItem('theme') || 'light';
@@ -1980,7 +2055,7 @@
         }
 
         // Initialize on page load
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', function () {
             // Theme initialization
             const savedTheme = getTheme();
             setTheme(savedTheme);
@@ -1997,9 +2072,9 @@
                 // Refresh notifications every 30 seconds
                 setInterval(loadNotifications, 30000);
             }
-            
+
             // Mark all as read button
-            document.getElementById('markAllReadBtn')?.addEventListener('click', function(e) {
+            document.getElementById('markAllReadBtn')?.addEventListener('click', function (e) {
                 e.preventDefault();
                 markAllAsRead();
             });
@@ -2010,14 +2085,14 @@
             const overlay = document.getElementById('overlay');
 
             if (menuToggle) {
-                menuToggle.addEventListener('click', function() {
+                menuToggle.addEventListener('click', function () {
                     sidebar.classList.toggle('show');
                     overlay.classList.toggle('show');
                 });
             }
 
             if (overlay) {
-                overlay.addEventListener('click', function() {
+                overlay.addEventListener('click', function () {
                     sidebar.classList.remove('show');
                     overlay.classList.remove('show');
                 });
@@ -2026,7 +2101,7 @@
             // Close sidebar when clicking on a link (mobile)
             const sidebarLinks = document.querySelectorAll('.sidebar-menu-link');
             sidebarLinks.forEach(link => {
-                link.addEventListener('click', function() {
+                link.addEventListener('click', function () {
                     if (window.innerWidth <= 768) {
                         sidebar.classList.remove('show');
                         overlay.classList.remove('show');
@@ -2037,7 +2112,7 @@
             // Form loading states
             const forms = document.querySelectorAll('form');
             forms.forEach(form => {
-                form.addEventListener('submit', function(e) {
+                form.addEventListener('submit', function (e) {
                     const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
                     if (submitBtn && !submitBtn.classList.contains('no-loading')) {
                         submitBtn.classList.add('btn-loading');
@@ -2052,7 +2127,7 @@
             // Delete confirmation
             const deleteForms = document.querySelectorAll('form[action*="destroy"], form[action*="delete"]');
             deleteForms.forEach(form => {
-                form.addEventListener('submit', function(e) {
+                form.addEventListener('submit', function (e) {
                     if (!confirm('Are you sure you want to delete this item? This action cannot be undone.')) {
                         e.preventDefault();
                     }
@@ -2078,7 +2153,7 @@
             });
 
             // Smooth scroll to top on page navigation
-            window.addEventListener('beforeunload', function() {
+            window.addEventListener('beforeunload', function () {
                 window.scrollTo(0, 0);
             });
         });
@@ -2086,5 +2161,5 @@
 
     @stack('scripts')
 </body>
-</html>
 
+</html>
